@@ -4,6 +4,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import { m } from '#lib/paraglide/messages.js';
 	import { engine } from '#lib/sync/index.js';
+	import { startUploads } from '#lib/uploads.js';
 	import { refreshLogos } from '#lib/storeLogos.js';
 	import { navOpen } from '#lib/ui.js';
 	import ListNav from '#lib/components/ListNav.svelte';
@@ -16,6 +17,7 @@
 	let booting = $state(true);
 
 	onMount(() => {
+		startUploads();
 		void engine.start().then(() => {
 			booting = false;
 			void refreshLogos();

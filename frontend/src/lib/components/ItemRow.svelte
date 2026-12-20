@@ -13,6 +13,7 @@
 		store,
 		users,
 		showAdder,
+		photo = null,
 		onOpen,
 		onCheck,
 		onReadd
@@ -22,6 +23,8 @@
 		store: StoreRow | null;
 		users: Map<string, UserRow>;
 		showAdder: boolean;
+		/** Id of the newest photo, shown instead of the category circle. */
+		photo?: string | null;
 		onOpen: () => void;
 		onCheck: () => void;
 		onReadd: () => void;
@@ -39,7 +42,17 @@
 	data-testid={checked ? 'checked-item' : 'item'}
 	data-name={item.name}
 >
-	<CategoryCircle {category} />
+	{#if photo}
+		<img
+			class="size-11 shrink-0 rounded-full object-cover"
+			src={`/api/images/${photo}/thumb`}
+			alt=""
+			loading="lazy"
+			data-testid="item-photo"
+		/>
+	{:else}
+		<CategoryCircle {category} />
+	{/if}
 
 	<button
 		type="button"

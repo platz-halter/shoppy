@@ -127,5 +127,15 @@
 	"invite_already": "Du bist schon Mitglied dieser Liste.",
 	"invite_open": "Liste öffnen",
 	"invite_invalid": "Dieser Einladungslink ist ungültig, abgelaufen oder schon verwendet.",
-	"invite_joining": "Wird beigetreten…"
+	"invite_joining": "Wird beigetreten…",
+	"photos": "Fotos",
+	"photo_camera": "Kamera",
+	"photo_gallery": "Galerie",
+	"photo_delete": "Foto löschen",
+	"photo_waiting": "wartet auf Upload",
+	"photo_failed": "Das Foto konnte nicht hochgeladen werden.",
+	"photo_too_many": "Mehr als 10 Fotos pro Eintrag gehen nicht.",
+	"photo_invalid": "Diese Datei ist kein Bild, das shoppy lesen kann.",
+	"photo_view": "Foto ansehen",
+	"photo_close": "Foto schließen"
 }
