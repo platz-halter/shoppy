@@ -14,6 +14,8 @@ async def post_ops(
     body: sc.OpsRequest, request: Request, user: User = Depends(current_user)
 ) -> sc.OpsResponse:
     results, _affected, seq = await apply_ops(request.app.state.db, user, body.ops)
+    if any(r.status == "applied" for r in results):
+        request.app.state.broadcaster.notify()
     return sc.OpsResponse(results=results, seq=seq)
 
 

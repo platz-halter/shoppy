@@ -10,14 +10,16 @@ from shoppy.auth import dev
 from shoppy.config import Settings, get_settings
 from shoppy.db import Database
 from shoppy.migrate import run_migrations
-from shoppy.routers import auth, me, sync
+from shoppy.routers import auth, me, sync, ws
 from shoppy.seed import seed
+from shoppy.sync.broadcaster import Broadcaster
 
 api = APIRouter(prefix="/api")
 api.include_router(dev.router)
 api.include_router(auth.router)
 api.include_router(me.router)
 api.include_router(sync.router)
+api.include_router(ws.router)
 
 
 @api.get("/health")
@@ -38,6 +40,7 @@ async def lifespan(app: FastAPI):
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     await asyncio.to_thread(run_migrations, settings.database_url)
     app.state.db = Database(settings.database_url)
+    app.state.broadcaster = Broadcaster()
     await seed(app.state.db, settings)
     if settings.auth_mode == "dev":
         print("WARNING: SHOPPY_AUTH_MODE=dev is active - anyone can log in as a fake user.")
