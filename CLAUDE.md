@@ -8,7 +8,7 @@ shoppy is a self-hosted shopping list for the homelab. It is offline-capable, li
 
 **Read `docs/PLAN.md` before starting work.** It contains the settled decisions, data model, sync protocol, UX spec and the phase-by-phase build order. Implement phases in order, one branch and one PR per phase (`phase-N-<slug>`), and keep CI green.
 
-Status: Phases 0 (scaffold) and 1 (data model, dev auth, `/api/ops`, `/api/sync`) are done. Next is Phase 2 (client data layer, WebSocket). Update this file when commands or architecture change.
+Status: Phases 0 (scaffold), 1 (data model, dev auth, `/api/ops`, `/api/sync`) and 2 (WebSocket, client sync engine) are done. Next is Phase 3 (main UI). Update this file when commands or architecture change.
 
 ## Stack (summary; details in docs/PLAN.md)
 
@@ -24,6 +24,8 @@ Status: Phases 0 (scaffold) and 1 (data model, dev auth, `/api/ops`, `/api/sync`
 - Auth: the backend runs the OIDC code flow against Authentik and issues its own HttpOnly session cookie (also used by the WS). The SPA never handles tokens. `AUTH_MODE=dev` provides `/api/auth/dev-login?user=anna|ben` for tests and local work and is refused for non-local `PUBLIC_URL`s.
 - Backend layout: `models.py` (tables), `schemas.py` (op DTOs), `sync/ops.py` (op handlers + `normalize_name`), `sync/changes.py` (sync payload), `seed.py` (defaults, dev users), `routers/`, `auth/`. The app runs migrations and seeding in its lifespan; tests use `app.router.lifespan_context(app)` (see `tests/conftest.py`: `anna`/`ben` fixtures, `add_member` helper until Phase 5 adds member endpoints).
 - All writes go through `Database.write_lock` (single process, SQLite single writer). State-changing `/api/*` requests need the header `X-Shoppy: 1`.
+- Frontend sync code lives in `src/lib/sync/` (`engine.ts` = outbox/WS/catch-up, `local.ts` = optimistic reducers that must stay idempotent) and `src/lib/db/` (Dexie schema, row types). UI code should only read via `liveQuery` (see `src/lib/db/live.svelte.ts`) and write via `engine.enqueue(op)`. Dexie's `orderBy`/`where` only work on indexed fields (see `schema.ts`). Import alias paths need explicit extensions: `#lib/sync/index.js`, `#lib/util.js`. Clear input fields *before* awaiting `enqueue`, or fast typing loses entries.
+- Live updates: `sync/broadcaster.py` wakes each WebSocket connection, which then runs `build_sync` with its own cursor (same path as catch-up). Any code that commits changes through another route than `/api/ops` (e.g. future member endpoints) must call `app.state.broadcaster.notify()`.
 - Store logos are monogram badges in code. Real logos are only loaded from the mounted `/data/store-logos/`; never commit trademarked logos.
 
 ## Commands
