@@ -2,6 +2,9 @@ import hashlib
 import secrets
 from datetime import timedelta
 
+from fastapi import Response
+
+from shoppy.config import Settings
 from shoppy.db import Database
 from shoppy.models import Session, User, utcnow
 
@@ -56,3 +59,17 @@ async def delete_session(db: Database, token: str | None) -> None:
         sess: Session | None = await s.get(Session, _hash(token))
         if sess is not None:
             await s.delete(sess)
+
+
+def safe_next(target: str | None) -> str:
+    """Only same-origin absolute paths are allowed as post-login redirect (no open redirect)."""
+    if target and target.startswith("/") and not target.startswith("//") and "\\" not in target:
+        return target
+    return "/"
+
+
+def set_session_cookie(resp: Response, token: str, settings: Settings) -> None:
+    resp.set_cookie(
+        COOKIE, token, max_age=settings.session_days * 86400, httponly=True,
+        secure=settings.secure_cookies, samesite="lax", path="/",
+    )  # fmt: skip

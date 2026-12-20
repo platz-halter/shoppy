@@ -1,17 +1,31 @@
-# Production example. Put a TLS reverse proxy (Traefik/Caddy/nginx) in front;
-# it must forward WebSocket upgrades. See docs/deployment.md (Phase 7).
+# Production stack. Put a TLS reverse proxy (Caddy/Traefik/nginx) in front; it must forward
+# WebSocket upgrades. Setup: cp .env.example .env, fill in the values, then `docker compose up -d`.
+# Guides: docs/deployment.md, docs/authentik.md
 services:
   shoppy:
-    image: ghcr.io/platz-halter/shoppy:latest
+    image: ghcr.io/platz-halter/shoppy:${SHOPPY_VERSION:-latest}
+    # No registry access? Build from a checkout instead:  docker compose up -d --build
+    build: .
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "${SHOPPY_BIND:-0.0.0.0}:${SHOPPY_PORT:-8000}:8000"
     environment:
       SHOPPY_AUTH_MODE: oidc
-      SHOPPY_PUBLIC_URL: https://shoppy.example.com
-      SHOPPY_SESSION_SECRET: change-me
-      SHOPPY_OIDC_ISSUER: https://auth.example.com/application/o/shoppy/
-      SHOPPY_OIDC_CLIENT_ID: change-me
-      SHOPPY_OIDC_CLIENT_SECRET: change-me
+      SHOPPY_PUBLIC_URL: ${SHOPPY_PUBLIC_URL:?set SHOPPY_PUBLIC_URL in .env}
+      SHOPPY_OIDC_ISSUER: ${SHOPPY_OIDC_ISSUER:?set SHOPPY_OIDC_ISSUER in .env}
+      SHOPPY_OIDC_CLIENT_ID: ${SHOPPY_OIDC_CLIENT_ID:?set SHOPPY_OIDC_CLIENT_ID in .env}
+      SHOPPY_OIDC_CLIENT_SECRET: ${SHOPPY_OIDC_CLIENT_SECRET:?set SHOPPY_OIDC_CLIENT_SECRET in .env}
+      SHOPPY_SESSION_SECRET: ${SHOPPY_SESSION_SECRET:?set SHOPPY_SESSION_SECRET in .env}
+      SHOPPY_SESSION_DAYS: ${SHOPPY_SESSION_DAYS:-60}
+    # Alternative to the two secrets above: Docker secrets (files), so they do not show up in
+    # `docker inspect`. Remove SHOPPY_OIDC_CLIENT_SECRET/SHOPPY_SESSION_SECRET and use:
+    #   SHOPPY_OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
+    #   SHOPPY_SESSION_SECRET_FILE: /run/secrets/session_secret
+    # secrets: [oidc_client_secret, session_secret]
     volumes:
-      - ./data:/data
+      - shoppy-data:/data # database, photos and optional store-logos/
+volumes:
+  shoppy-data:
+# secrets:
+#   oidc_client_secret: { file: ./secrets/oidc_client_secret }
+#   session_secret: { file: ./secrets/session_secret }
