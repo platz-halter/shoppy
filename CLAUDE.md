@@ -18,7 +18,7 @@ Status: planning is done; no code exists yet. Start with Phase 0. Update this fi
 
 ## Architecture essentials
 
-- **Local-first client.** The UI reads only from Dexie. Every action is applied optimistically, queued in the `outbox` table, and sent to `POST /api/ops`. The server pushes changes over `WS /api/ws`, and the client catches up with `GET /api/sync?since=<seq>`.
+- **Local-first client.** The UI reads only from Dexie. Every action is applied optimistically, queued in the `outbox` table, and sent to `POST /api/ops`. The server pushes changes over `WS /api/ws?since=<cursor>` (the first message is the catch-up). `GET /api/sync?since=` is for the initial load and as a fallback. `seq` is global, so cursor gaps are normal. Newly joined lists are always sent in full.
 - **Client-generated UUIDs**, a global server `seq` counter on every write, soft deletes (tombstones), idempotent ops (`processed_ops`), per-field last-write-wins in server arrival order. Do not hard-delete synced rows.
 - An `item` row is a reusable product per list (saved defaults plus `status open|checked`). "Nur dieses Mal" edits go into `item.override`, which is cleared on check.
 - Auth: the backend runs the OIDC code flow against Authentik and issues its own HttpOnly session cookie (also used by the WS). The SPA never handles tokens. `AUTH_MODE=dev` provides `/api/auth/dev-login?user=anna|ben` for tests and local work and is refused for non-local `PUBLIC_URL`s.
