@@ -155,7 +155,20 @@ export type Op =
 	| (Base & { type: 'item.check'; item_id: string })
 	| (Base & { type: 'item.uncheck'; item_id: string })
 	| (Base & { type: 'item.readd'; item_id: string })
-	| (Base & { type: 'item.delete'; item_id: string });
+	| (Base & { type: 'item.delete'; item_id: string })
+	| (Base & {
+			type: 'category.upsert';
+			category: {
+				id: string;
+				list_id: string;
+				name_de: string;
+				name_en?: string | null;
+				icon: string;
+				color: string;
+				sort_order?: number;
+			};
+	  })
+	| (Base & { type: 'category.delete'; category_id: string });
 
 export interface OpResult {
 	op_id: string;

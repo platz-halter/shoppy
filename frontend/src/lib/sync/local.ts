@@ -139,6 +139,26 @@ export async function applyOpLocally(db: ShoppyDB, op: Op, meId: string): Promis
 			await db.items.delete(op.item_id);
 			await db.images.where('item_id').equals(op.item_id).delete();
 			return;
+		case 'category.upsert': {
+			const c = op.category;
+			await db.categories.put({
+				id: c.id,
+				list_id: c.list_id,
+				key: null,
+				name_de: c.name_de,
+				name_en: c.name_en ?? null,
+				icon: c.icon,
+				color: c.color,
+				sort_order: c.sort_order ?? 100,
+				updated_at: now,
+				deleted_at: null,
+				seq: 0
+			});
+			return;
+		}
+		case 'category.delete':
+			await db.categories.delete(op.category_id);
+			return;
 	}
 }
 
