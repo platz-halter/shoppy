@@ -1,12 +1,23 @@
+import asyncio
+from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import APIRouter, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from shoppy.auth import dev
 from shoppy.config import Settings, get_settings
+from shoppy.db import Database
+from shoppy.migrate import run_migrations
+from shoppy.routers import auth, me, sync
+from shoppy.seed import seed
 
 api = APIRouter(prefix="/api")
+api.include_router(dev.router)
+api.include_router(auth.router)
+api.include_router(me.router)
+api.include_router(sync.router)
 
 
 @api.get("/health")
@@ -21,9 +32,38 @@ async def api_not_found(path: str) -> None:
     raise HTTPException(status_code=404, detail="Not found")
 
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings: Settings = app.state.settings
+    settings.data_dir.mkdir(parents=True, exist_ok=True)
+    await asyncio.to_thread(run_migrations, settings.database_url)
+    app.state.db = Database(settings.database_url)
+    await seed(app.state.db, settings)
+    if settings.auth_mode == "dev":
+        print("WARNING: SHOPPY_AUTH_MODE=dev is active - anyone can log in as a fake user.")
+    yield
+    await app.state.db.dispose()
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
-    app = FastAPI(title="shoppy", docs_url="/api/docs", openapi_url="/api/openapi.json")
+    app = FastAPI(
+        title="shoppy", docs_url="/api/docs", openapi_url="/api/openapi.json", lifespan=lifespan
+    )
+    app.state.settings = settings
+
+    @app.middleware("http")
+    async def require_csrf_header(request: Request, call_next):
+        # Simple CSRF defence together with SameSite=Lax cookies: state-changing API calls
+        # must carry a custom header, which cross-site forms cannot send.
+        if (
+            request.url.path.startswith("/api/")
+            and request.method not in ("GET", "HEAD", "OPTIONS")
+            and request.headers.get("x-shoppy") != "1"
+        ):
+            return JSONResponse({"detail": "Missing X-Shoppy header"}, status_code=403)
+        return await call_next(request)
+
     app.include_router(api)
     _mount_frontend(app, settings.static_dir)
     return app

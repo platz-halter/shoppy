@@ -8,7 +8,7 @@ shoppy is a self-hosted shopping list for the homelab. It is offline-capable, li
 
 **Read `docs/PLAN.md` before starting work.** It contains the settled decisions, data model, sync protocol, UX spec and the phase-by-phase build order. Implement phases in order, one branch and one PR per phase (`phase-N-<slug>`), and keep CI green.
 
-Status: Phase 0 (scaffold, CI, Docker) is done. Next is Phase 1. Update this file when commands or architecture change.
+Status: Phases 0 (scaffold) and 1 (data model, dev auth, `/api/ops`, `/api/sync`) are done. Next is Phase 2 (client data layer, WebSocket). Update this file when commands or architecture change.
 
 ## Stack (summary; details in docs/PLAN.md)
 
@@ -22,6 +22,8 @@ Status: Phase 0 (scaffold, CI, Docker) is done. Next is Phase 1. Update this fil
 - **Client-generated UUIDs**, a global server `seq` counter on every write, soft deletes (tombstones), idempotent ops (`processed_ops`), per-field last-write-wins in server arrival order. Do not hard-delete synced rows.
 - An `item` row is a reusable product per list (saved defaults plus `status open|checked`). "Nur dieses Mal" edits go into `item.override`, which is cleared on check.
 - Auth: the backend runs the OIDC code flow against Authentik and issues its own HttpOnly session cookie (also used by the WS). The SPA never handles tokens. `AUTH_MODE=dev` provides `/api/auth/dev-login?user=anna|ben` for tests and local work and is refused for non-local `PUBLIC_URL`s.
+- Backend layout: `models.py` (tables), `schemas.py` (op DTOs), `sync/ops.py` (op handlers + `normalize_name`), `sync/changes.py` (sync payload), `seed.py` (defaults, dev users), `routers/`, `auth/`. The app runs migrations and seeding in its lifespan; tests use `app.router.lifespan_context(app)` (see `tests/conftest.py`: `anna`/`ben` fixtures, `add_member` helper until Phase 5 adds member endpoints).
+- All writes go through `Database.write_lock` (single process, SQLite single writer). State-changing `/api/*` requests need the header `X-Shoppy: 1`.
 - Store logos are monogram badges in code. Real logos are only loaded from the mounted `/data/store-logos/`; never commit trademarked logos.
 
 ## Commands
