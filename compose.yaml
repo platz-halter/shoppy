@@ -1,0 +1,17 @@
+# Production example. Put a TLS reverse proxy (Traefik/Caddy/nginx) in front;
+# it must forward WebSocket upgrades. See docs/deployment.md (Phase 7).
+services:
+  shoppy:
+    image: ghcr.io/platz-halter/shoppy:latest
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      SHOPPY_AUTH_MODE: oidc
+      SHOPPY_PUBLIC_URL: https://shoppy.example.com
+      SHOPPY_SESSION_SECRET: change-me
+      SHOPPY_OIDC_ISSUER: https://auth.example.com/application/o/shoppy/
+      SHOPPY_OIDC_CLIENT_ID: change-me
+      SHOPPY_OIDC_CLIENT_SECRET: change-me
+    volumes:
+      - ./data:/data
