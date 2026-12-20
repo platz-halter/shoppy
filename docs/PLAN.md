@@ -318,6 +318,8 @@ Each phase: create a branch `phase-N-<slug>` from `main`, implement, make the te
 - Show attribution in rows, the sheet and history. History screen backed by `GET /api/lists/{id}/events?before=`.
 - **Tests:** permission matrix in pytest; Playwright: Ben **already has his own list with items** (so his cursor is > 0), Anna invites via a link, Ben (second context) accepts and immediately sees all of Anna's existing items, both see live changes, "abgehakt von Ben" is visible to Anna.
 
+> **Phase 5 notes (implemented):** member/invite/history endpoints live in `routers/sharing.py` and are REST, not ops (online-only, server-authorized). Invites default to single use and 7 days; an existing member opening a link neither consumes it nor changes their role. Owners can promote/demote members; the last owner cannot leave or be demoted (409). History events carry the item's current name (`item_name`). Attribution in rows/sheet already shipped in Phase 3.
+
 ### Phase 6 – Images
 - `POST /api/items/{id}/images` (multipart), `GET /api/images/{id}` and `/thumb` (auth-checked, `Cache-Control: private, max-age=31536000, immutable`), delete.
 - Offline capture: the blob is stored in `pending_uploads` and uploaded when online. The client generates the image ID, and the server accepts that ID.

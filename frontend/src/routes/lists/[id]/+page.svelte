@@ -16,7 +16,8 @@
 	import QuickAdd from '#lib/components/QuickAdd.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
 	import StoreBadge from '#lib/components/StoreBadge.svelte';
-	import { EllipsisVertical, Menu, ShoppingBasket } from '@lucide/svelte';
+	import ShareDialog from '#lib/components/ShareDialog.svelte';
+	import { EllipsisVertical, Menu, ShoppingBasket, UserPlus } from '@lucide/svelte';
 
 	const sync = engine.store;
 	const listId = $derived(page.params.id ?? '');
@@ -48,12 +49,14 @@
 	);
 	const memberCount = live(
 		() => listId,
-		(id) => db.members.where('list_id').equals(id).count(),
+		async (id) =>
+			(await db.members.where('list_id').equals(id).toArray()).filter((x) => !x.deleted_at).length,
 		0
 	);
 
 	let storeFilter = $state<string | null>(null);
 	let sheetId = $state<string | null>(null);
+	let sharing = $state(false);
 	let checkedLimit = $state(30);
 	let menu = $state<'closed' | 'open' | 'rename' | 'delete'>('closed');
 	let renameValue = $state('');
@@ -64,6 +67,7 @@
 		void listId;
 		storeFilter = null;
 		sheetId = null;
+		sharing = false;
 		checkedLimit = 30;
 		menu = 'closed';
 		if (listId) localStorage.setItem('shoppy.lastList', listId);
@@ -150,6 +154,14 @@
 			{list.current.name}
 		</h1>
 		<StatusPill />
+		<button
+			class="grid size-11 place-items-center rounded-lg"
+			onclick={() => (sharing = true)}
+			aria-label={m.share()}
+			data-testid="share-open"
+		>
+			<UserPlus size={24} />
+		</button>
 		<div class="relative">
 			<button
 				class="grid size-11 place-items-center rounded-lg"
@@ -165,6 +177,13 @@
 					class="absolute top-full right-0 z-20 mt-1 w-64 rounded-xl border border-line bg-surface p-2 shadow-xl"
 				>
 					{#if menu === 'open'}
+						<a
+							class="flex min-h-11 w-full items-center rounded-lg px-3 text-left hover:bg-surface-2"
+							href={resolve('/lists/[id]/history', { id: listId })}
+							data-testid="menu-history"
+						>
+							{m.history()}
+						</a>
 						<button
 							class="flex min-h-11 w-full items-center rounded-lg px-3 text-left hover:bg-surface-2"
 							onclick={() => {
@@ -318,5 +337,8 @@
 
 	{#if sheetId}
 		<ItemSheet itemId={sheetId} {listId} onClose={() => (sheetId = null)} />
+	{/if}
+	{#if sharing}
+		<ShareDialog {listId} onClose={() => (sharing = false)} />
 	{/if}
 {/if}

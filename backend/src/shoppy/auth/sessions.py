@@ -21,6 +21,9 @@ async def create_session(db: Database, user_id: str, days: int, user_agent: str 
                 user_agent=(user_agent or "")[:255],
             )
         )  # fmt: skip
+        user = await s.get(User, user_id)
+        if user is not None:
+            user.last_login_at = utcnow()  # makes the user findable in the share picker
     return token
 
 
