@@ -8,7 +8,7 @@ shoppy is a self-hosted shopping list for the homelab. It is offline-capable, li
 
 **Read `docs/PLAN.md` before starting work.** It contains the settled decisions, data model, sync protocol, UX spec and the phase-by-phase build order. Implement phases in order, one branch and one PR per phase (`phase-N-<slug>`), and keep CI green.
 
-Status: Phases 0-3 are done (scaffold, data model + sync API, WebSocket + client sync engine, main UI). Next is Phase 4 (PWA/offline shell). Update this file when commands or architecture change.
+Status: Phases 0-4 are done (scaffold, data model + sync API, WebSocket + client sync engine, main UI, PWA/offline shell). Next is Phase 5 (sharing, attribution, history). Update this file when commands or architecture change.
 
 ## Stack (summary; details in docs/PLAN.md)
 
@@ -27,6 +27,7 @@ Status: Phases 0-3 are done (scaffold, data model + sync API, WebSocket + client
 - Frontend sync code lives in `src/lib/sync/` (`engine.ts` = outbox/WS/catch-up, `local.ts` = optimistic reducers that must stay idempotent) and `src/lib/db/` (Dexie schema, row types). UI code should only read via `liveQuery` (see `src/lib/db/live.svelte.ts`) and write via `engine.enqueue(op)`. Dexie's `orderBy`/`where` only work on indexed fields (see `schema.ts`). Import alias paths need explicit extensions: `#lib/sync/index.js`, `#lib/util.js`. Clear input fields *before* awaiting `enqueue`, or fast typing loses entries.
 - Live updates: `sync/broadcaster.py` wakes each WebSocket connection, which then runs `build_sync` with its own cursor (same path as catch-up). Any code that commits changes through another route than `/api/ops` (e.g. future member endpoints) must call `app.state.broadcaster.notify()`.
 - UI structure: `src/routes/+layout.svelte` (boots the engine, login/offline gates, sidebar + mobile drawer), `routes/lists/[id]/+page.svelte` (the list screen), `src/lib/components/` (QuickAdd, ItemRow, ItemSheet, CategoryPicker, StoreBadge, ...). Pure logic with unit tests: `quickadd/` (parser, matcher, categorize, normalize), `grouping.ts` (grouping, `effective()` override merge). `actions.ts` turns intents into ops (`addFromInput` is serialised on purpose). Theme tokens are CSS variables in `routes/layout.css` (use `bg-surface`, `text-muted`, `border-line`, ...); dark follows the OS until Phase 8 adds the toggle. Svelte 5: `{@const}` is deprecated here, use helper functions/components. A global style must live in `@layer base` or it beats Tailwind utilities.
+- PWA: `src/service-worker.ts` is hand-written (SvelteKit 3 has no `$service-worker`; it uses `$app/manifest` + `$app/env`) and is excluded from tsconfig/eslint as Kit requires. It precaches the build and serves `/index.html` for every navigation; `/api/*` is never cached except `/api/images/*`. FastAPI sends `Cache-Control: no-cache` for the shell, service worker and manifest, and `immutable` for `/_app/immutable`. Service workers need HTTPS or localhost, so installability is only fully testable once deployed. In e2e wait for local commits (item visible) before reloading.
 - Store logos are monogram badges in code. Real logos are only loaded from the mounted `/data/store-logos/`; never commit trademarked logos.
 
 ## Commands
