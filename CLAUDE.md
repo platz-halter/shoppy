@@ -8,7 +8,7 @@ shoppy is a self-hosted shopping list for the homelab. It is offline-capable, li
 
 **Read `docs/PLAN.md` before starting work.** It contains the settled decisions, data model, sync protocol, UX spec and the phase-by-phase build order. Implement phases in order, one branch and one PR per phase (`phase-N-<slug>`), and keep CI green.
 
-Status: planning is done; no code exists yet. Start with Phase 0. Update this file as the commands below become real.
+Status: Phase 0 (scaffold, CI, Docker) is done. Next is Phase 1. Update this file when commands or architecture change.
 
 ## Stack (summary; details in docs/PLAN.md)
 
@@ -24,7 +24,7 @@ Status: planning is done; no code exists yet. Start with Phase 0. Update this fi
 - Auth: the backend runs the OIDC code flow against Authentik and issues its own HttpOnly session cookie (also used by the WS). The SPA never handles tokens. `AUTH_MODE=dev` provides `/api/auth/dev-login?user=anna|ben` for tests and local work and is refused for non-local `PUBLIC_URL`s.
 - Store logos are monogram badges in code. Real logos are only loaded from the mounted `/data/store-logos/`; never commit trademarked logos.
 
-## Commands (planned; created in Phase 0)
+## Commands
 
 ```bash
 # backend (from backend/)
@@ -39,13 +39,15 @@ uv run alembic upgrade head
 # frontend (from frontend/)
 pnpm install
 pnpm dev                                           # Vite on :5173, proxies /api + WS to :8000
-pnpm test                                          # vitest
+pnpm test:unit --run                               # vitest once
 pnpm vitest run src/lib/quickadd/parser.test.ts    # single test file
-pnpm check && pnpm lint
-pnpm exec playwright test tests/e2e/quickadd.spec.ts
+pnpm check && pnpm lint                            # svelte-check, prettier, eslint
+pnpm build && pnpm exec playwright test            # e2e (*.e2e.ts in tests/e2e) runs against FastAPI serving build/
+pnpm exec playwright test tests/e2e/smoke.e2e.ts   # single e2e file (build first)
 
 # full stack
 docker compose -f compose.dev.yaml up --build      # http://localhost:8000, dev login
+make lint / make test / make e2e                   # shortcuts for the above
 ```
 
 Add dependencies with `uv add` / `pnpm add` (latest versions; check that compiled packages install on Python 3.14).
@@ -56,5 +58,7 @@ The user has a Brave browser connected through Claude in Chrome for manual front
 
 ## Conventions
 
+- Frontend imports use the `#lib/...` alias (not `$lib`); generated Paraglide code is in `src/lib/paraglide` (gitignored, created by the Vite plugin). The app is a pure SPA (`ssr = false`, adapter-static with `index.html` fallback) and the locale strategy is localStorage → browser language → `de`.
+- Backend env vars use the `SHOPPY_` prefix (`SHOPPY_AUTH_MODE`, `SHOPPY_DATA_DIR`, `SHOPPY_STATIC_DIR`, …); see `backend/src/shoppy/config.py`.
 - All UI text goes through Paraglide messages (German authored first; English must not miss keys).
 - Conventional commits; never commit `.env`, `data/`, `*.db` or uploaded images.

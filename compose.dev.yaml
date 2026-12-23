@@ -1,0 +1,13 @@
+# Local development stack: dev login with seeded fake users (anna, ben). NOT for production.
+services:
+  shoppy:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      SHOPPY_AUTH_MODE: dev
+      SHOPPY_PUBLIC_URL: http://localhost:8000
+    volumes:
+      - shoppy-dev-data:/data
+volumes:
+  shoppy-dev-data:

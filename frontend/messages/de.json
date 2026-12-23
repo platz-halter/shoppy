@@ -1,0 +1,6 @@
+{
+	"$schema": "https://inlang.com/schema/inlang-message-format",
+	"app_name": "shoppy",
+	"app_tagline": "Die Einkaufsliste für zuhause",
+	"backend_status": "Server: {status}"
+}
