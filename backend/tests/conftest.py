@@ -118,3 +118,34 @@ def remove_member(app):
             m.deleted_at, m.seq = utcnow(), await next_seq(s)
 
     return _remove
+
+
+@pytest.fixture
+async def live_server(app):
+    """Real uvicorn server on a free port (ASGI test transports cannot do WebSockets)."""
+    import asyncio
+    import socket
+
+    import uvicorn
+
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    server = uvicorn.Server(
+        uvicorn.Config(app, host="127.0.0.1", port=port, lifespan="off", log_level="warning")
+    )
+    task = asyncio.create_task(server.serve())
+    while not server.started:
+        await asyncio.sleep(0.01)
+    yield f"127.0.0.1:{port}"
+    server.should_exit = True
+    await task
+
+
+async def live_login(host: str, username: str) -> tuple[Api, dict]:
+    """Log in over real HTTP; returns an Api plus the cookie header for WebSocket connects."""
+    client = httpx.AsyncClient(base_url=f"http://{host}", headers={"X-Shoppy": "1"})
+    r = await client.get("/api/auth/dev-login", params={"user": username})
+    assert r.status_code == 303
+    cookie = "; ".join(f"{k}={v}" for k, v in client.cookies.items())
+    return Api(client, dev_user_id(username)), {"Cookie": cookie}

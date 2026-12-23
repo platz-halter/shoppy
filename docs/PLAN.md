@@ -204,7 +204,8 @@ Note: `seq` is global across all lists, so a user's cursor **will have gaps** (c
 ### Live: `WS /api/ws`
 - Cookie-authenticated, with an `Origin` check. The client connects with `WS /api/ws?since=<cursor>`.
 - On connect the server **registers the connection with the broadcaster first**, then sends the catch-up (the same payload as `GET /api/sync?since=`) as the first message, then streams live changes. Messages are ordered on one socket, so nothing is lost between catch-up and live updates (duplicates are harmless because applying rows is idempotent).
-- After each committed op, the broadcaster sends `{type:"changes", seq, rows:{...}}` to every connection whose user is a member of the affected list. When a membership is added, the newly added user's connections get the full state of that list (same rule as "newly joined lists" above).
+- **Implementation (phase 2):** every connection keeps its own cursor. After a commit the broadcaster only *wakes* all connections; each one computes `build_sync(user, since=its cursor)` and sends `{type:"changes", ...}` if anything changed (the very first message is always sent, even if empty, to mark "caught up"). Catch-up and live updates are therefore the same code path, membership filtering and the full-state-on-join rule come for free, and bursts coalesce. Cost: one query per connected user per commit, which is fine for a homelab.
+- Close codes (the socket is accepted first so the client can read them): `4401` = no valid session (client shows login, keeps the outbox), `4403` = bad Origin. The server pings every 25 s; the client reconnects with backoff when it hears nothing for 60 s.
 - The client applies every message and sets `cursor = max(cursor, msg.seq)`. There is no gap detection: only a reconnect can lose messages, and reconnects always send `since`.
 - `GET /api/sync` still exists for the initial load and as a fallback when the WebSocket can't connect.
 - Heartbeat ping every 25 s; the client reconnects with exponential backoff (max 30 s) and also on `online` / `visibilitychange` events.
@@ -293,6 +294,7 @@ Each phase: create a branch `phase-N-<slug>` from `main`, implement, make the te
 ### Phase 2 – Client data layer and live sync
 - Dexie schema, repositories, outbox flush loop, catch-up sync, WS client with backoff and gap detection, alias rewriting, rejection rollback.
 - Backend WS endpoint (`?since=` catch-up as the first message) plus the broadcaster (membership-filtered).
+- Frontend: `src/lib/db` (Dexie schema, types), `src/lib/sync/local.ts` (optimistic reducers, replayed on top of every server payload), `src/lib/sync/engine.ts` (outbox flush, alias rewriting, rejection → full resync, WS client with backoff, 4401 handling, user-switch wipe). `/debug` is a developer page for the engine; Phase 3 builds the real UI.
 - **Tests:** Vitest for the outbox/merge logic (fake-indexeddb). Pytest for the WS (two clients, user B receives user A's change; a non-member receives nothing).
 - **Accept:** a debug page shows the items of a list. Changes made in one browser context appear in another within ~1 s.
 

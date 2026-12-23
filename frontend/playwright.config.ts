@@ -11,7 +11,8 @@ export default defineConfig({
 		env: {
 			SHOPPY_AUTH_MODE: 'dev',
 			SHOPPY_STATIC_DIR: '../frontend/build',
-			SHOPPY_DATA_DIR: '/tmp/shoppy-e2e'
+			// fresh database for every run
+			SHOPPY_DATA_DIR: `/tmp/shoppy-e2e-${Date.now()}`
 		},
 		url: 'http://localhost:8000/api/health',
 		reuseExistingServer: !process.env.CI
