@@ -73,6 +73,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     return app
 
 
+class _ImmutableAssets(StaticFiles):
+    """Vite fingerprints everything under /_app/immutable, so it can be cached forever."""
+
+    async def get_response(self, path, scope):
+        response = await super().get_response(path, scope)
+        if path.startswith("immutable/") and response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        return response
+
+
 def _mount_frontend(app: FastAPI, static_dir: Path) -> None:
     """Serve the built SPA; unknown non-API paths fall back to index.html."""
     index = static_dir / "index.html"
@@ -83,11 +93,16 @@ def _mount_frontend(app: FastAPI, static_dir: Path) -> None:
     @app.get("/{path:path}", include_in_schema=False)
     async def spa(path: str) -> FileResponse:
         candidate = (root / path).resolve()
+        # The shell, service worker and manifest must always be revalidated, otherwise an old
+        # service worker could keep serving an old app. Hashed /_app assets are immutable.
+        revalidate = {"Cache-Control": "no-cache"}
         if path and candidate.is_file() and candidate.is_relative_to(root):
-            return FileResponse(candidate)
-        return FileResponse(index)
+            return FileResponse(candidate, headers=revalidate)
+        return FileResponse(index, headers=revalidate)
 
-    app.mount("/_app", StaticFiles(directory=root / "_app", check_dir=False), name="app-assets")
+    app.mount(
+        "/_app", _ImmutableAssets(directory=root / "_app", check_dir=False), name="app-assets"
+    )
 
 
 app = create_app()

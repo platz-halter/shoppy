@@ -310,6 +310,8 @@ Each phase: create a branch `phase-N-<slug>` from `main`, implement, make the te
 - Offline indicator plus pending count; flush on reconnect.
 - **Playwright:** `context.setOffline(true)` → add/check/edit → reload (still works from the cache and Dexie) → back online → a second context sees the changes. Two contexts both offline, both add "Milch", then reconnect → one item.
 
+> **Phase 4 notes (implemented):** hand-written service worker instead of `@vite-pwa/sveltekit` (removed; SvelteKit 3 dropped `$service-worker`). The app icon replaces the Svelte placeholder favicon. The offline pill and pending count already existed from Phase 3. No in-app update prompt: a new worker activates immediately (`skipWaiting`) and the next load uses it.
+
 ### Phase 5 – Sharing, attribution, history
 - Members endpoints (add known user, change role, remove, leave), invites (create, list, revoke, accept), user search (`/api/users?q=`) limited to users who have logged in.
 - Only owners manage members and invites; editors edit items.
