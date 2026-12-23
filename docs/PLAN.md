@@ -325,6 +325,8 @@ Each phase: create a branch `phase-N-<slug>` from `main`, implement, make the te
 - Offline capture: the blob is stored in `pending_uploads` and uploaded when online. The client generates the image ID, and the server accepts that ID.
 - **Tests:** EXIF stripped (GPS gone), oversize rejected (413), non-image rejected, a non-member gets 404.
 
+> **Phase 6 notes (implemented):** limit of 10 photos per item (409), 60 MP pixel cap, `image_added`/`image_removed` history events. Deleting an uploaded photo needs a connection (queued photos can be removed offline). Deleting an item leaves its photo files on disk (tombstone cleanup is a later housekeeping job). HEIC is only accepted if the browser converts it; the server reads JPEG/PNG/WebP/GIF/BMP/TIFF.
+
 ### Phase 7 – Authentik OIDC
 - Authlib OIDC client, login/callback/logout, user upsert, `next` redirect (invite flow), session expiry handling in the SPA (redirect to login, keep the outbox).
 - `docs/authentik.md` and `docs/deployment.md` (env vars, reverse proxy WebSocket example for Caddy/Traefik/nginx, volumes, backup = copy `/data` incl. `shoppy.db` via `sqlite3 .backup`).

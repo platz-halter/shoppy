@@ -127,5 +127,15 @@
 	"invite_already": "You are already a member of this list.",
 	"invite_open": "Open list",
 	"invite_invalid": "This invite link is invalid, expired or already used.",
-	"invite_joining": "Joining…"
+	"invite_joining": "Joining…",
+	"photos": "Photos",
+	"photo_camera": "Camera",
+	"photo_gallery": "Gallery",
+	"photo_delete": "Delete photo",
+	"photo_waiting": "waiting to upload",
+	"photo_failed": "The photo could not be uploaded.",
+	"photo_too_many": "An item can have at most 10 photos.",
+	"photo_invalid": "That file is not an image shoppy can read.",
+	"photo_view": "View photo",
+	"photo_close": "Close photo"
 }

@@ -194,11 +194,16 @@ export class SyncEngine {
 
 	/** Forget everything local (user switch). */
 	async wipe(): Promise<void> {
-		await this.db.transaction('rw', [...this.db.synced, this.db.outbox, this.db.meta], async () => {
-			await Promise.all(this.db.synced.map((t) => t.clear()));
-			await this.db.outbox.clear();
-			await this.db.meta.clear();
-		});
+		await this.db.transaction(
+			'rw',
+			[...this.db.synced, this.db.outbox, this.db.meta, this.db.pending_uploads],
+			async () => {
+				await Promise.all(this.db.synced.map((t) => t.clear()));
+				await this.db.pending_uploads.clear();
+				await this.db.outbox.clear();
+				await this.db.meta.clear();
+			}
+		);
 	}
 
 	// ---------- user actions ----------

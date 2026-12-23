@@ -9,6 +9,7 @@
 	import { showToast } from '#lib/toast.js';
 	import type { ItemRow, Override } from '#lib/db/types.js';
 	import CategoryPicker from './CategoryPicker.svelte';
+	import PhotoStrip from './PhotoStrip.svelte';
 	import StoreBadge from './StoreBadge.svelte';
 	import { Trash2, X } from '@lucide/svelte';
 
@@ -231,6 +232,10 @@
 					selectedId={it.category_id}
 					onSelect={(id: string) => updateItem(it.id, { category_id: id })}
 				/>
+			</div>
+
+			<div class="mt-5">
+				<PhotoStrip itemId={it.id} {listId} />
 			</div>
 
 			<div class="mt-5 space-y-0.5 border-t border-line pt-3 text-sm text-muted">

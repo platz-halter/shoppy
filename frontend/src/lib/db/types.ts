@@ -187,6 +187,7 @@ export interface OutboxEntry {
 export interface PendingUpload {
 	id: string;
 	item_id: string;
+	list_id: string;
 	blob: Blob;
 	created_at: Iso;
 }

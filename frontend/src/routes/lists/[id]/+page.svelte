@@ -47,6 +47,20 @@
 		() => db.users.toArray(),
 		[]
 	);
+	// Newest live photo per item (the item's avatar).
+	const photoOf = live(
+		() => listId,
+		async (id) => {
+			const out: Record<string, string> = {};
+			const rows = await db.images.where('list_id').equals(id).toArray();
+			for (const i of rows
+				.filter((x) => !x.deleted_at)
+				.sort((a, b) => a.created_at.localeCompare(b.created_at)))
+				out[i.item_id] = i.id;
+			return out;
+		},
+		{}
+	);
 	const memberCount = live(
 		() => listId,
 		async (id) =>
@@ -297,6 +311,7 @@
 							store={storeOf(item)}
 							users={userMap}
 							showAdder={memberCount.current > 1}
+							photo={photoOf.current[item.id] ?? null}
 							onOpen={() => (sheetId = item.id)}
 							onCheck={() => checkItem(item)}
 							onReadd={() => readdItem(item.id)}
@@ -317,6 +332,7 @@
 							store={null}
 							users={userMap}
 							showAdder={false}
+							photo={photoOf.current[item.id] ?? null}
 							onOpen={() => (sheetId = item.id)}
 							onCheck={() => {}}
 							onReadd={() => readdItem(item.id)}
