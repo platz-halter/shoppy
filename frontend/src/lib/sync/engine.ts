@@ -28,6 +28,8 @@ export interface SyncState {
 	pending: number;
 	/** Session missing/expired: the outbox is kept and flushed after the user logs in again. */
 	authRequired: boolean;
+	/** True once local data reflects at least one sync with the server (or an earlier session's). */
+	synced: boolean;
 }
 
 export interface Rejection {
@@ -58,7 +60,8 @@ export class SyncEngine {
 		online: true,
 		wsConnected: false,
 		pending: 0,
-		authRequired: false
+		authRequired: false,
+		synced: false
 	});
 	readonly store: Readable<SyncState> = { subscribe: this.state.subscribe };
 	private snapshot!: SyncState;
@@ -113,6 +116,7 @@ export class SyncEngine {
 	async start(): Promise<void> {
 		this.stopped = false;
 		await this.loadMe();
+		if ((await this.cursor()) > 0) this.patch({ synced: true });
 		this.unsubPending = liveQuery(() => this.db.outbox.count()).subscribe((n) =>
 			this.patch({ pending: n })
 		);
@@ -408,6 +412,7 @@ export class SyncEngine {
 				}
 			}
 		});
+		this.patch({ synced: true });
 	}
 
 	// ---------- WebSocket ----------

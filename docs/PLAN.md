@@ -303,6 +303,8 @@ Each phase: create a branch `phase-N-<slug>` from `main`, implement, make the te
 - Quick-add parser and matcher are pure TS modules with exhaustive Vitest tables (German units and decimal commas, umlaut folding: `Käse` ≙ `kaese` ≙ `kase`).
 - **Playwright:** add 5 items rapidly with the keyboard only; check and undo; re-add from recently checked; override then check → back to saved values; category change persists after reload.
 
+> **Phase 3 notes (implemented):** the store filter shows items of that store *plus items without a store* (buyable anywhere). Custom *stores* (name/colour) were deferred to Phase 8 settings; custom *categories* are created from the item sheet. The `/debug` page was removed; sync e2e tests now drive the real UI. `GET /api/auth/config` and `GET /api/store-logos[/slug]` were added (logo files come from `/data/store-logos/`).
+
 ### Phase 4 – Offline (PWA)
 - Service worker precaches the shell; manifest (name "shoppy", purple theme color, maskable icons 192/512); runtime cache for `/api/images/*`.
 - Offline indicator plus pending count; flush on reconnect.

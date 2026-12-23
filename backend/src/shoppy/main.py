@@ -10,7 +10,7 @@ from shoppy.auth import dev
 from shoppy.config import Settings, get_settings
 from shoppy.db import Database
 from shoppy.migrate import run_migrations
-from shoppy.routers import auth, me, sync, ws
+from shoppy.routers import assets, auth, me, sync, ws
 from shoppy.seed import seed
 from shoppy.sync.broadcaster import Broadcaster
 
@@ -20,6 +20,7 @@ api.include_router(auth.router)
 api.include_router(me.router)
 api.include_router(sync.router)
 api.include_router(ws.router)
+api.include_router(assets.router)
 
 
 @api.get("/health")
