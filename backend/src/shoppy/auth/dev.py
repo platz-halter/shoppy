@@ -2,7 +2,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
 
-from shoppy.auth.sessions import COOKIE, create_session
+from shoppy.auth.sessions import create_session, safe_next, set_session_cookie
 from shoppy.models import User
 
 router = APIRouter(prefix="/auth")
@@ -31,10 +31,6 @@ async def dev_login(request: Request, user: str, next: str = "/") -> RedirectRes
     if u is None:
         raise HTTPException(status_code=404, detail="Unknown dev user")
     token = await create_session(db, u.id, settings.session_days, request.headers.get("user-agent"))
-    target = next if next.startswith("/") and not next.startswith("//") else "/"
-    resp = RedirectResponse(target, status_code=303)
-    resp.set_cookie(
-        COOKIE, token, max_age=settings.session_days * 86400, httponly=True,
-        secure=settings.secure_cookies, samesite="lax", path="/",
-    )  # fmt: skip
+    resp = RedirectResponse(safe_next(next), status_code=303)
+    set_session_cookie(resp, token, settings)
     return resp

@@ -6,7 +6,7 @@ from fastapi import APIRouter, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from shoppy.auth import dev
+from shoppy.auth import dev, oidc
 from shoppy.config import Settings, get_settings
 from shoppy.db import Database
 from shoppy.migrate import run_migrations
@@ -16,6 +16,7 @@ from shoppy.sync.broadcaster import Broadcaster
 
 api = APIRouter(prefix="/api")
 api.include_router(dev.router)
+api.include_router(oidc.router)
 api.include_router(auth.router)
 api.include_router(me.router)
 api.include_router(sync.router)
@@ -40,6 +41,7 @@ async def api_not_found(path: str) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     settings: Settings = app.state.settings
+    settings.check_oidc()
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     await asyncio.to_thread(run_migrations, settings.database_url)
     app.state.db = Database(settings.database_url)
@@ -70,6 +72,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             return JSONResponse({"detail": "Missing X-Shoppy header"}, status_code=403)
         return await call_next(request)
 
+    if settings.auth_mode == "oidc":
+        oidc.install(app, settings)
     app.include_router(api)
     _mount_frontend(app, settings.static_dir)
     return app

@@ -27,6 +27,20 @@ class Settings(BaseSettings):
     oidc_issuer: str = ""
     oidc_client_id: str = ""
     oidc_client_secret: str = ""
+    # Docker/Portainer secrets: a *_FILE path overrides the plain value.
+    session_secret_file: Path | None = None
+    oidc_client_secret_file: Path | None = None
+
+    @model_validator(mode="after")
+    def _read_secret_files(self) -> Settings:
+        for name in ("session_secret", "oidc_client_secret"):
+            path: Path | None = getattr(self, f"{name}_file")
+            if path is not None:
+                try:
+                    setattr(self, name, path.read_text().strip())
+                except OSError as e:
+                    raise ValueError(f"SHOPPY_{name.upper()}_FILE is not readable: {e}") from e
+        return self
 
     @model_validator(mode="after")
     def _dev_auth_only_locally(self) -> Settings:
@@ -36,6 +50,30 @@ class Settings(BaseSettings):
                 "localhost, 127.0.0.1, *.localhost or *.test"
             )
         return self
+
+    def check_oidc(self) -> None:
+        """Fail fast at startup with a readable message instead of a broken login later."""
+        if self.auth_mode != "oidc":
+            return
+        problems = []
+        for name in ("oidc_issuer", "oidc_client_id", "oidc_client_secret"):
+            if not getattr(self, name) or getattr(self, name) == "change-me":
+                problems.append(f"SHOPPY_{name.upper()} is not set")
+        if len(self.session_secret) < 32 or self.session_secret == "change-me":
+            problems.append(
+                "SHOPPY_SESSION_SECRET must be a random string of at least 32 characters "
+                "(generate one with: openssl rand -hex 32)"
+            )
+        if not self.public_url.startswith(("https://", "http://")):
+            problems.append("SHOPPY_PUBLIC_URL must start with https:// (or http:// for tests)")
+        elif not self.secure_cookies and not is_local_url(self.public_url):
+            problems.append("SHOPPY_PUBLIC_URL must use https:// (login cookies need it)")
+        if problems:
+            raise RuntimeError("Invalid shoppy configuration:\n  - " + "\n  - ".join(problems))
+
+    @property
+    def redirect_uri(self) -> str:
+        return self.public_url.rstrip("/") + "/api/auth/callback"
 
     @property
     def database_url(self) -> str:

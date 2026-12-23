@@ -5,7 +5,17 @@
 	let { sessionExpired = false }: { sessionExpired?: boolean } = $props();
 	let mode = $state<'dev' | 'oidc' | null>(null);
 	let devUsers = $state<{ username: string; display_name: string }[]>([]);
-	const next = () => encodeURIComponent(location.pathname + location.search);
+	const errorKey = new URLSearchParams(location.search).get('auth_error');
+	const errors: Record<string, () => string> = {
+		state: () => m.login_error_state(),
+		denied: () => m.login_error_denied(),
+		provider: () => m.login_error_provider()
+	};
+	const next = () => {
+		const url = new URL(location.href);
+		url.searchParams.delete('auth_error'); // do not carry a previous failure into the retry
+		return encodeURIComponent(url.pathname + url.search);
+	};
 
 	onMount(async () => {
 		try {
@@ -21,6 +31,9 @@
 <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-4 p-6">
 	<h1 class="text-3xl font-bold">{m.login_title()}</h1>
 	<p class="text-muted">{m.login_subtitle()}</p>
+	{#if errorKey}<p class="rounded-lg bg-surface-2 p-3" role="alert" data-testid="login-error">
+			{(errors[errorKey] ?? errors.provider)()}
+		</p>{/if}
 	{#if sessionExpired}<p class="rounded-lg bg-surface-2 p-3" data-testid="session-expired">
 			{m.session_expired()}
 		</p>{/if}

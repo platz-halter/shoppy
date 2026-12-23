@@ -332,6 +332,8 @@ Each phase: create a branch `phase-N-<slug>` from `main`, implement, make the te
 - `docs/authentik.md` and `docs/deployment.md` (env vars, reverse proxy WebSocket example for Caddy/Traefik/nginx, volumes, backup = copy `/data` incl. `shoppy.db` via `sqlite3 .backup`).
 - **Tests:** pytest against a mocked OIDC provider (respx or a tiny fake issuer with generated JWKS): happy path, bad state, unknown issuer. Manual check against the user's real Authentik.
 
+> **Phase 7 notes (implemented):** Authlib's Starlette client with a signed temporary login cookie instead of server-side state; `check_oidc()` startup validation; `*_FILE` secrets; compose + `.env.example`; `docs/authentik.md`, `docs/deployment.md`; `release.yml` (tag `v*` → GHCR) was pulled forward from Phase 8. Not verified against a real Authentik yet (done at the first deployment).
+
 ### Phase 8 – i18n, theming, accessibility polish, release
 - Complete the `de`/`en` messages (German is the authored source; English must have no missing keys; add a CI check), date/relative-time formatting with `Intl`.
 - Theme toggle persisted to `/api/me` plus localStorage (no flash: an inline script sets the class before paint).

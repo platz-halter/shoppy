@@ -58,7 +58,17 @@ def test_dev_mode_refused_for_public_urls():
 
 
 async def test_dev_endpoints_hidden_in_oidc_mode(tmp_path):
-    app = create_app(Settings(auth_mode="oidc", data_dir=tmp_path, static_dir=tmp_path / "x"))
+    app = create_app(
+        Settings(
+            auth_mode="oidc",
+            data_dir=tmp_path,
+            static_dir=tmp_path / "x",
+            session_secret="x" * 40,
+            oidc_issuer="https://auth.test/o/shoppy/",
+            oidc_client_id="cid",
+            oidc_client_secret="s",
+        )  # fmt: skip
+    )
     async with app.router.lifespan_context(app):
         async with httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app), base_url="http://test"
