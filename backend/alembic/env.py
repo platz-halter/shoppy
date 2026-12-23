@@ -12,20 +12,18 @@ from alembic import context
 from shoppy.config import get_settings  # noqa: E402
 
 config = context.config
-_settings = get_settings()
-_settings.data_dir.mkdir(parents=True, exist_ok=True)
-config.set_main_option("sqlalchemy.url", _settings.database_url)
+if not config.get_main_option("sqlalchemy.url", "").startswith("sqlite"):
+    # CLI usage (alembic upgrade head): take the URL from the app settings.
+    _settings = get_settings()
+    _settings.data_dir.mkdir(parents=True, exist_ok=True)
+    config.set_main_option("sqlalchemy.url", _settings.database_url)
 
-# Interpret the config file for Python logging.
-# This line sets up loggers basically.
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
-# add your model's MetaData object here
-# for 'autogenerate' support
-# from myapp import mymodel
-# target_metadata = mymodel.Base.metadata
-target_metadata = None
+from shoppy.models import Base  # noqa: E402
+
+target_metadata = Base.metadata
 
 # other values from the config, defined by the needs of env.py,
 # can be acquired:
