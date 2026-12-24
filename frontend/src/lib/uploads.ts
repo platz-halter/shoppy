@@ -70,7 +70,9 @@ async function run(): Promise<void> {
 				method: 'POST',
 				body: form,
 				credentials: 'same-origin',
-				headers: { 'X-Shoppy': '1' }
+				headers: { 'X-Shoppy': '1' },
+				// a swallowed upload would otherwise block the photo queue until the next reload
+				signal: AbortSignal.timeout(60_000)
 			});
 		} catch {
 			return; // offline: keep everything, retry later

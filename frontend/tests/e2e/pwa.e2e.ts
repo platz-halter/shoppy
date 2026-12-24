@@ -56,3 +56,34 @@ test('manifest and icons are served for installation', async ({ request }) => {
 	}
 	expect((await request.get('/service-worker.js')).headers()['cache-control']).toBe('no-cache');
 });
+
+test('a server that never answers does not freeze the app, and it catches up afterwards', async ({
+	browser
+}) => {
+	const a = await device(browser);
+	const list = unique('Hang');
+	await createList(a.page, list);
+	await add(a.page, 'Brot');
+	await expect(openItem(a.page, 'Brot')).toBeVisible(); // committed locally before we reload
+	await expect(a.page.getByTestId('status-pill')).toHaveCount(0); // and delivered
+
+	// requests reach a server (or proxy) that accepts them and never replies: not "offline"
+	let hanging = true;
+	await a.context.route('**/api/**', (route) => {
+		if (!hanging) return route.continue();
+		// swallowed: this request never gets an answer, even after the network recovers
+	});
+	await a.page.reload();
+	await expect(openItem(a.page, 'Brot')).toBeVisible({ timeout: 10_000 }); // not stuck on "Lädt…"
+	await add(a.page, 'Käse');
+	await expect(openItem(a.page, 'Käse')).toBeVisible();
+
+	hanging = false; // new requests get through; the swallowed ones stay stuck
+	// the hanging send times out and is retried: nothing waits for a reload
+	await expect(a.page.getByTestId('status-pill')).toHaveCount(0, { timeout: 45_000 });
+	const b = await device(browser);
+	await openList(b.page, list);
+	await expect(openItem(b.page, 'Käse')).toBeVisible();
+	await a.context.close();
+	await b.context.close();
+});
