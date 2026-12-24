@@ -405,3 +405,59 @@ describe('accounts', () => {
 		engine.stop();
 	});
 });
+
+describe('booting without a server', () => {
+	it('starts from the cached user when /api/me hangs', async () => {
+		const db = new ShoppyDB(`test-${++n}`);
+		await db.meta.put({ key: 'me', value: ME });
+		// accepts the request and never answers, like a dropped connection; only an abort ends it
+		const hang = (_url: unknown, init?: RequestInit) =>
+			new Promise<Response>((_, reject) =>
+				init?.signal?.addEventListener('abort', () =>
+					reject(new DOMException('timeout', 'TimeoutError'))
+				)
+			);
+		const engine = new SyncEngine({
+			db,
+			fetch: hang,
+			wsFactory: (url) => new FakeWS(url),
+			wsBase: () => 'ws://test',
+			retryMs: { min: 5, max: 20 },
+			bootTimeoutMs: 50
+		});
+		const t = Date.now();
+		await engine.start();
+		expect(Date.now() - t).toBeLessThan(1000);
+		expect(engine.current.me?.id).toBe(ME.id);
+		expect(engine.current.online).toBe(false);
+		expect(engine.current.authRequired).toBe(false);
+		engine.stop();
+	});
+
+	it('a send the network swallows times out and is retried, so the outbox cannot get stuck', async () => {
+		const db = new ShoppyDB(`test-${++n}`);
+		const server = new FakeServer();
+		let swallow = 1;
+		const flaky = (url: string, init?: RequestInit) =>
+			url.endsWith('/api/ops') && swallow-- > 0
+				? new Promise<Response>((_, reject) =>
+						init?.signal?.addEventListener('abort', () =>
+							reject(new DOMException('timeout', 'TimeoutError'))
+						)
+					)
+				: server.fetch(url, init);
+		const engine = new SyncEngine({
+			db,
+			fetch: flaky as typeof fetch,
+			wsFactory: (url) => new FakeWS(url),
+			wsBase: () => 'ws://test',
+			retryMs: { min: 5, max: 20 },
+			requestTimeoutMs: 50
+		});
+		await engine.start();
+		await engine.enqueue(create('i1'));
+		await waitFor(async () => (await db.outbox.count()) === 0, 3000);
+		expect(server.opsLog.flat().map((o) => o.op_id)).toEqual(['op-i1']);
+		engine.stop();
+	});
+});

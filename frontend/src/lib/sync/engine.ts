@@ -49,6 +49,13 @@ export interface EngineOptions {
 	retryMs?: { min: number; max: number };
 	/** Close and reconnect when the server has been silent this long (pings come every 25 s). */
 	watchdogMs?: number;
+	/** How long start() waits for /api/me before booting from the cached user (a hanging server must not freeze the app). */
+	bootTimeoutMs?: number;
+	/**
+	 * Upper bound for every other request. Without one, a request the network swallows keeps the
+	 * flush "in progress" forever, so nothing is sent again until the page is reloaded.
+	 */
+	requestTimeoutMs?: number;
 }
 
 const BATCH = 50;
@@ -73,6 +80,8 @@ export class SyncEngine {
 	private onRejected?: (r: Rejection[]) => void;
 	private retry: { min: number; max: number };
 	private watchdogMs: number;
+	private bootTimeoutMs: number;
+	private requestTimeoutMs: number;
 
 	private ws: WebSocketLike | null = null;
 	private wsEverOpened = false;
@@ -100,11 +109,22 @@ export class SyncEngine {
 		this.retry = opts.retryMs ?? { min: 1000, max: 30000 };
 		this.backoff = this.retry.min;
 		this.watchdogMs = opts.watchdogMs ?? 60000;
+		this.bootTimeoutMs = opts.bootTimeoutMs ?? 5000;
+		this.requestTimeoutMs = opts.requestTimeoutMs ?? 20000;
 		this.state.subscribe((s) => (this.snapshot = s));
 	}
 
 	get current(): SyncState {
 		return this.snapshot;
+	}
+
+	/** fetch with a deadline: a hanging request turns into an ordinary network error. */
+	private req(path: string, init: RequestInit = {}, ms = this.requestTimeoutMs): Promise<Response> {
+		return this.fetchFn(`${this.base}${path}`, {
+			credentials: 'same-origin',
+			...init,
+			signal: AbortSignal.timeout(ms)
+		});
 	}
 
 	private patch(p: Partial<SyncState>) {
@@ -174,7 +194,9 @@ export class SyncEngine {
 
 	private async loadMe(): Promise<void> {
 		try {
-			const r = await this.fetchFn(`${this.base}/api/me`, { credentials: 'same-origin' });
+			// A server that accepts the connection but never answers (firewall, proxy trouble) would
+			// otherwise keep the app on "Loading…" forever; after the timeout we boot from the cache.
+			const r = await this.req('/api/me', {}, this.bootTimeoutMs);
 			if (r.status === 401) {
 				const cached = (await this.db.meta.get('me'))?.value as Me | undefined;
 				this.patch({ authRequired: true, me: cached ?? null });
@@ -195,9 +217,8 @@ export class SyncEngine {
 	/** Sign out: end the server session, stop syncing and forget local data (the device may be shared). */
 	async signOut(): Promise<void> {
 		try {
-			await this.fetchFn(`${this.base}/api/auth/logout`, {
+			await this.req('/api/auth/logout', {
 				method: 'POST',
-				credentials: 'same-origin',
 				headers: { 'X-Shoppy': '1' }
 			});
 		} catch {
@@ -273,9 +294,8 @@ export class SyncEngine {
 			}
 			let res: Response;
 			try {
-				res = await this.fetchFn(`${this.base}/api/ops`, {
+				res = await this.req('/api/ops', {
 					method: 'POST',
-					credentials: 'same-origin',
 					headers: { 'Content-Type': 'application/json', 'X-Shoppy': '1' },
 					body: JSON.stringify({ ops: batch.map((b) => b.op) })
 				});
@@ -351,9 +371,7 @@ export class SyncEngine {
 	async pull(): Promise<void> {
 		if (this.snapshot.authRequired) return;
 		const since = await this.cursor();
-		const r = await this.fetchFn(`${this.base}/api/sync?since=${since}`, {
-			credentials: 'same-origin'
-		});
+		const r = await this.req(`/api/sync?since=${since}`);
 		if (r.status === 401) return void this.patch({ authRequired: true });
 		if (!r.ok) throw new Error(`sync failed: ${r.status}`);
 		await this.applyPayload((await r.json()) as SyncPayload);
@@ -362,7 +380,7 @@ export class SyncEngine {
 	/** Replace the whole local mirror with the server's current state (after a rejected op). */
 	async fullResync(): Promise<boolean> {
 		try {
-			const r = await this.fetchFn(`${this.base}/api/sync?since=0`, { credentials: 'same-origin' });
+			const r = await this.req('/api/sync?since=0');
 			if (r.status === 401) {
 				this.patch({ authRequired: true });
 				return false;
