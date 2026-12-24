@@ -22,7 +22,7 @@ export function detectPlatform(ua: string, platform: string, touchPoints: number
 	return 'desktop';
 }
 
-/** Browsers on Android that have no native prompt: they need the manual steps. */
+/** Firefox on Android never has a native prompt: it needs the manual steps right away. */
 export const needsManualSteps = (ua: string) => /Firefox/.test(ua);
 
 export interface BannerInput {
@@ -43,10 +43,19 @@ export function shouldShowBanner(s: BannerInput): boolean {
 	return s.platform === 'android' && s.manualAndroid;
 }
 
-/** Settings entry: same rules, without the dismissal and the "has items" condition. */
+/**
+ * Settings entry: same rules, without the dismissal and the "has items" condition. Android always
+ * gets one (native prompt or manual steps): some browsers never send the install event, and then
+ * this is the only way to find out how to install.
+ */
 export function canOfferInstall(s: BannerInput): boolean {
+	if (s.standalone || s.installed) return false;
+	if (s.platform === 'android') return true;
 	return shouldShowBanner({ ...s, dismissed: false, hasItems: true });
 }
+
+/** How long to wait for the browser's install event before falling back to manual steps. */
+export const PROMPT_WAIT_MS = 4000;
 
 declare global {
 	interface Window {
@@ -105,6 +114,13 @@ class Install {
 			e.preventDefault();
 			this.event = e as BeforeInstallPromptEvent;
 		});
+		// Chrome decides itself when to send the event (and Brave and others may never send it).
+		// Without one on Android, offer the manual steps instead of nothing.
+		if (this.platform === 'android') {
+			setTimeout(() => {
+				if (!this.event) this.manualAndroid = true;
+			}, PROMPT_WAIT_MS);
+		}
 		window.addEventListener('appinstalled', () => {
 			this.installed = true;
 			this.event = null;
