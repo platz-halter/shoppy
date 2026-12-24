@@ -379,6 +379,8 @@ These are user requests after the first deployment. There are four small PRs, on
   5. Logout returns to the login screen and IndexedDB is empty.
   6. Logout with a pending change (go offline first) shows the confirmation.
 
+> **8a notes (implemented):** Paraglide writes the resolved locale to localStorage on first load, so removing `preferredLanguage` alone would not have fixed phones that were already auto-detected as English; the `shoppy-lang-chosen` marker plus the cleanup in `app.html` handles that. The version comes from `GET /api/auth/config`. The "App installieren" settings entry is left to 8b. Custom stores in settings remain deferred.
+
 #### 8b – Advertise installing the app (Android and iOS)
 
 **Create `src/lib/install.svelte.ts`.** It holds the platform logic in one reactive object, `install`, with:

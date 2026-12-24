@@ -10,7 +10,7 @@ const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
-	{ ignores: ['src/service-worker.ts'] }, // excluded from tsconfig as SvelteKit requires
+	{ ignores: ['src/service-worker.ts', 'scripts/**'] }, // service-worker: excluded from tsconfig as SvelteKit requires
 	js.configs.recommended,
 	ts.configs.recommendedTypeChecked,
 	svelte.configs.recommended,

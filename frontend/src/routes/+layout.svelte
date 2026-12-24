@@ -7,6 +7,7 @@
 	import { startUploads } from '#lib/uploads.js';
 	import { refreshLogos } from '#lib/storeLogos.js';
 	import { navOpen } from '#lib/ui.js';
+	import { applyServerPrefs, syncDocumentLang } from '#lib/prefs.js';
 	import ListNav from '#lib/components/ListNav.svelte';
 	import Login from '#lib/components/Login.svelte';
 	import Snackbar from '#lib/components/Snackbar.svelte';
@@ -16,7 +17,12 @@
 	const sync = engine.store;
 	let booting = $state(true);
 
+	$effect(() => {
+		if ($sync.me) applyServerPrefs($sync.me);
+	});
+
 	onMount(() => {
+		syncDocumentLang();
 		startUploads();
 		void engine.start().then(() => {
 			booting = false;

@@ -6,6 +6,26 @@
 		<meta name="theme-color" content="#7e57c2" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<script>
+			// Runs before any app code. (1) Paraglide stores whatever language it resolved, including
+			// browser-language guesses from older versions, so only trust it after an explicit choice
+			// (marker key); otherwise drop it and fall back to German. (2) Apply the saved theme
+			// before first paint (no flash); "system" = no attribute.
+			(function () {
+				try {
+					if (!localStorage.getItem('shoppy-lang-chosen'))
+						localStorage.removeItem('PARAGLIDE_LOCALE');
+					var t = localStorage.getItem('shoppy-theme');
+					if (t === 'light' || t === 'dark') {
+						document.documentElement.dataset.theme = t;
+						var c = t === 'dark' ? '#1d1a24' : '#7e57c2';
+						document.querySelector('meta[name="theme-color"]').setAttribute('content', c);
+					}
+				} catch (e) {
+					/* storage blocked */
+				}
+			})();
+		</script>
 		<title>shoppy</title>
 		%sveltekit.head%
 	</head>
