@@ -405,3 +405,32 @@ describe('accounts', () => {
 		engine.stop();
 	});
 });
+
+describe('booting without a server', () => {
+	it('starts from the cached user when /api/me hangs', async () => {
+		const db = new ShoppyDB(`test-${++n}`);
+		await db.meta.put({ key: 'me', value: ME });
+		// accepts the request and never answers, like a dropped connection; only an abort ends it
+		const hang = (_url: unknown, init?: RequestInit) =>
+			new Promise<Response>((_, reject) =>
+				init?.signal?.addEventListener('abort', () =>
+					reject(new DOMException('timeout', 'TimeoutError'))
+				)
+			);
+		const engine = new SyncEngine({
+			db,
+			fetch: hang,
+			wsFactory: (url) => new FakeWS(url),
+			wsBase: () => 'ws://test',
+			retryMs: { min: 5, max: 20 },
+			bootTimeoutMs: 50
+		});
+		const t = Date.now();
+		await engine.start();
+		expect(Date.now() - t).toBeLessThan(1000);
+		expect(engine.current.me?.id).toBe(ME.id);
+		expect(engine.current.online).toBe(false);
+		expect(engine.current.authRequired).toBe(false);
+		engine.stop();
+	});
+});

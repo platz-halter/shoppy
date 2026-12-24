@@ -49,6 +49,8 @@ export interface EngineOptions {
 	retryMs?: { min: number; max: number };
 	/** Close and reconnect when the server has been silent this long (pings come every 25 s). */
 	watchdogMs?: number;
+	/** How long start() waits for /api/me before booting from the cached user (a hanging server must not freeze the app). */
+	bootTimeoutMs?: number;
 }
 
 const BATCH = 50;
@@ -73,6 +75,7 @@ export class SyncEngine {
 	private onRejected?: (r: Rejection[]) => void;
 	private retry: { min: number; max: number };
 	private watchdogMs: number;
+	private bootTimeoutMs: number;
 
 	private ws: WebSocketLike | null = null;
 	private wsEverOpened = false;
@@ -100,6 +103,7 @@ export class SyncEngine {
 		this.retry = opts.retryMs ?? { min: 1000, max: 30000 };
 		this.backoff = this.retry.min;
 		this.watchdogMs = opts.watchdogMs ?? 60000;
+		this.bootTimeoutMs = opts.bootTimeoutMs ?? 5000;
 		this.state.subscribe((s) => (this.snapshot = s));
 	}
 
@@ -174,7 +178,12 @@ export class SyncEngine {
 
 	private async loadMe(): Promise<void> {
 		try {
-			const r = await this.fetchFn(`${this.base}/api/me`, { credentials: 'same-origin' });
+			// A server that accepts the connection but never answers (firewall, proxy trouble) would
+			// otherwise keep the app on "Loading…" forever; after the timeout we boot from the cache.
+			const r = await this.fetchFn(`${this.base}/api/me`, {
+				credentials: 'same-origin',
+				signal: AbortSignal.timeout(this.bootTimeoutMs)
+			});
 			if (r.status === 401) {
 				const cached = (await this.db.meta.get('me'))?.value as Me | undefined;
 				this.patch({ authRequired: true, me: cached ?? null });
