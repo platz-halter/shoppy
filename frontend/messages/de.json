@@ -140,5 +140,21 @@
 	"photo_too_many": "Mehr als 10 Fotos pro Eintrag gehen nicht.",
 	"photo_invalid": "Diese Datei ist kein Bild, das shoppy lesen kann.",
 	"photo_view": "Foto ansehen",
-	"photo_close": "Foto schließen"
+	"photo_close": "Foto schließen",
+	"settings_title": "Einstellungen",
+	"settings_open": "Einstellungen",
+	"settings_back": "Zurück",
+	"settings_language": "Sprache",
+	"settings_theme": "Design",
+	"theme_system": "System",
+	"theme_light": "Hell",
+	"theme_dark": "Dunkel",
+	"settings_account": "Konto",
+	"settings_account_hint": "Name und Benutzername kommen aus Authentik.",
+	"settings_about": "Über shoppy",
+	"settings_version": "Version {version}",
+	"settings_source": "Quellcode auf GitHub",
+	"logout_hint": "Beendet nur die Sitzung in shoppy. Deine Authentik-Anmeldung bleibt bestehen.",
+	"logout_pending": "Es gibt noch {count} nicht gesendete Änderungen. Sie gehen verloren, wenn du dich jetzt abmeldest.",
+	"logout_confirm": "Trotzdem abmelden"
 }

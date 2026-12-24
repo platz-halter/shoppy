@@ -198,6 +198,13 @@
 						>
 							{m.history()}
 						</a>
+						<a
+							class="flex min-h-11 w-full items-center rounded-lg px-3 text-left hover:bg-surface-2"
+							href={resolve('/settings')}
+							data-testid="menu-settings"
+						>
+							{m.settings_open()}
+						</a>
 						<button
 							class="flex min-h-11 w-full items-center rounded-lg px-3 text-left hover:bg-surface-2"
 							onclick={() => {

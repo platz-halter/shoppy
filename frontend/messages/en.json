@@ -140,5 +140,21 @@
 	"photo_too_many": "An item can have at most 10 photos.",
 	"photo_invalid": "That file is not an image shoppy can read.",
 	"photo_view": "View photo",
-	"photo_close": "Close photo"
+	"photo_close": "Close photo",
+	"settings_title": "Settings",
+	"settings_open": "Settings",
+	"settings_back": "Back",
+	"settings_language": "Language",
+	"settings_theme": "Theme",
+	"theme_system": "System",
+	"theme_light": "Light",
+	"theme_dark": "Dark",
+	"settings_account": "Account",
+	"settings_account_hint": "Name and username come from Authentik.",
+	"settings_about": "About shoppy",
+	"settings_version": "Version {version}",
+	"settings_source": "Source code on GitHub",
+	"logout_hint": "This only ends your shoppy session. Your Authentik sign-in stays active.",
+	"logout_pending": "{count} changes have not been sent yet. They will be lost if you sign out now.",
+	"logout_confirm": "Sign out anyway"
 }

@@ -334,12 +334,169 @@ Each phase: create a branch `phase-N-<slug>` from `main`, implement, make the te
 
 > **Phase 7 notes (implemented):** Authlib's Starlette client with a signed temporary login cookie instead of server-side state; `check_oidc()` startup validation; `*_FILE` secrets; compose + `.env.example`; `docs/authentik.md`, `docs/deployment.md`; `release.yml` (tag `v*` → GHCR) was pulled forward from Phase 8. Not verified against a real Authentik yet (done at the first deployment).
 
-### Phase 8 – i18n, theming, accessibility polish, release
-- Complete the `de`/`en` messages (German is the authored source; English must have no missing keys; add a CI check), date/relative-time formatting with `Intl`.
-- Theme toggle persisted to `/api/me` plus localStorage (no flash: an inline script sets the class before paint).
-- Accessibility pass (axe via `@axe-core/playwright` on the main screens, no serious violations).
-- `.github/workflows/release.yml`: on tag `v*`, build and push `ghcr.io/platz-halter/shoppy:<version>` and `:latest`.
-- `README.md`: features, screenshots, quick start with compose.
+### Phase 8 – Settings, install prompt, sheet gestures, quick-add polish
+
+These are user requests after the first deployment. There are four small PRs, one branch each, in this order: `phase-8a-settings`, `phase-8b-install`, `phase-8c-sheet-gestures` and `phase-8d-quickadd-dropdown`. 8b to 8d don't depend on each other, so they can be reordered. All UI text goes through Paraglide: author German first, then English. Every new interactive element gets a `data-testid`.
+
+#### 8a – German by default, settings page, theme, logout
+
+**Problem: an English browser gets English.** The Paraglide strategy in `frontend/vite.config.ts` is `['localStorage', 'preferredLanguage', 'baseLocale']`, so a phone set to English gets the English UI. The user wants German unless someone chooses otherwise.
+- Change the strategy to `['localStorage', 'baseLocale']`. The runtime only writes to localStorage in `setLocale` (`src/lib/paraglide/runtime.js`), so devices that were auto-detected as English fall back to German automatically.
+- Keep `<html lang>` in step with the locale. There is no SSR, so set `document.documentElement.lang = getLocale()` at boot in `+layout.svelte`.
+
+**Route `src/routes/settings/+page.svelte`.** Open it from a gear entry at the bottom of `ListNav.svelte` (`nav-settings`), and also from the list's overflow menu (`menu-settings`). It uses the same app-bar style as the history page, with a back arrow (`settings-back`) that goes back to the last list. It has these sections, each a simple card:
+1. **Sprache / Language** (`settings-language`): a segmented control with Deutsch and English (`lang-de`, `lang-en`).
+2. **Design / Theme** (`settings-theme`): System, Hell and Dunkel (`theme-system`, `theme-light`, `theme-dark`).
+3. **App installieren** (`settings-install`): this is a placeholder that 8b fills in. Leave it out of 8a if that's simpler.
+4. **Konto / Account**: avatar circle, display name and username, read-only because they come from Authentik. It has a logout button (`settings-logout`).
+5. **Über / About**: the app version (`settings-version`) and a link to the GitHub repo. Expose the version from the backend: add `version` to `GET /api/auth/config` or to a small `GET /api/version`, using `importlib.metadata.version("shoppy")`. Release tags should bump `backend/pyproject.toml`.
+
+**Persistence rules.** These are exact, so the result never loops or flashes.
+- **Local first.** A user choice writes localStorage, applies immediately, and then sends `PATCH /api/me {locale|theme}`. Use `api()` from `lib/api.ts`. If that fails because the device is offline, ignore it, since the local value still holds. Keys: Paraglide's own locale key, and `shoppy-theme` for the theme.
+- **New device.** After `/api/me` loads, apply the server value once if localStorage has no value for that key:
+  - Locale: `setLocale(me.locale)`, which reloads the page. Guard with "only if localStorage is empty *and* `me.locale !== getLocale()`" so it can't loop.
+  - Theme: write `shoppy-theme` and set the attribute.
+- **Theme without flash.** Add an inline `<script>` in `src/app.html` that reads `localStorage['shoppy-theme']` and sets `document.documentElement.dataset.theme` to `light` or `dark`. For `system`, leave the attribute unset. `routes/layout.css` already supports `[data-theme]` and `prefers-color-scheme`. Also update `<meta name="theme-color">` for dark mode, for example the dark surface color, so the browser's top bar matches.
+
+**Logout.**
+- `POST /api/auth/logout` (the `X-Shoppy` header is already handled by `api()`).
+- Then `engine.wipe()`, which also clears `pending_uploads`. The local data belongs to the user, and the device may be shared.
+- Then go to the login screen. The engine stops sync when it sees `authRequired`, or call a stop method.
+- If `engine.current.pending > 0` or there are pending uploads, first show a confirmation that says how many changes are not yet sent (`logout-confirm`).
+- In OIDC mode this only ends the shoppy session. The Authentik session stays, so the next login is instant. That is fine; say so in a small hint below the button.
+
+**Messages (de/en).** `settings_title`, `settings_language`, `settings_theme`, `theme_system`, `theme_light`, `theme_dark`, `settings_account`, `settings_about`, `settings_version`, `logout`, `logout_hint`, `logout_pending({count})`, plus `install_*` from 8b.
+
+**CI check for missing keys** (left over from the old Phase 8 plan). Add a tiny node script, `frontend/scripts/check-messages.mjs`. It fails if `en.json` lacks a key that `de.json` has, or the reverse. Run it in `pnpm lint`.
+
+**Tests**
+- pytest: the `PATCH /api/me` round trip (already covered? Add one if not); the version endpoint.
+- e2e `settings.e2e.ts`:
+  1. A context with `locale: 'en-US'` and no localStorage shows German. This guards the default, because the normal suite forces `de-DE` and can't catch it.
+  2. Switching to English shows English and survives a reload.
+  3. A second fresh context for the same user gets English from the server.
+  4. Dark theme sets `html[data-theme=dark]` before the app mounts: check `page.evaluate` right after `goto` with `waitUntil: 'commit'`, then reload.
+  5. Logout returns to the login screen and IndexedDB is empty.
+  6. Logout with a pending change (go offline first) shows the confirmation.
+
+> **8a notes (implemented):** Paraglide writes the resolved locale to localStorage on first load, so removing `preferredLanguage` alone would not have fixed phones that were already auto-detected as English; the `shoppy-lang-chosen` marker plus the cleanup in `app.html` handles that. The version comes from `GET /api/auth/config`. The "App installieren" settings entry is left to 8b. Custom stores in settings remain deferred.
+
+#### 8b – Advertise installing the app (Android and iOS)
+
+**Create `src/lib/install.svelte.ts`.** It holds the platform logic in one reactive object, `install`, with:
+- `standalone`: `matchMedia('(display-mode: standalone)').matches || navigator.standalone === true`.
+- `platform`: `'ios' | 'android' | 'desktop'`. iOS means `/iPhone|iPad|iPod/` in the user agent, *or* `navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1` for iPadOS, which reports a Mac.
+- `canPrompt`: a captured `beforeinstallprompt` event is available.
+- `prompt()`: calls `event.prompt()` and awaits `userChoice`, then clears the event.
+- `dismissed`: the banner was closed less than 30 days ago (localStorage `shoppy-install-dismissed`, a timestamp).
+
+**Capture the event early.** `beforeinstallprompt` can fire before Svelte mounts. So in `app.html` add an inline script with `addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__shoppyInstall = e; })`. `install.svelte.ts` reads `window.__shoppyInstall` and also listens for later events. Listen for `appinstalled` too: it hides everything and records the install.
+
+**Banner (`InstallBanner.svelte`, `install-banner`).** It sits on the list screen, between the app bar and quick add, and is a compact card with the app icon. Show it only if **all** of these hold:
+- not `standalone`;
+- not `dismissed`;
+- the user has used the app a little, for example at least one item exists (avoid nagging on the very first screen);
+- `platform !== 'desktop'`, *or* `canPrompt` (desktop Chrome can install, so show it there only when installable).
+
+What it shows depends on the platform:
+- **Android or Chromium with `canPrompt`:** the text "Installiere shoppy für schnellen Zugriff und Offline-Nutzung", the button "Installieren" (`install-button`), which calls `install.prompt()`, and a close X (`install-dismiss`).
+- **iOS:** the same text, then the button "So geht's" (`install-howto`), which opens a small sheet (`install-ios-sheet`) with the steps:
+  1. tap Teilen (show Lucide `Share` in a square, like the iOS icon);
+  2. "Zum Home-Bildschirm";
+  3. "Hinzufügen".
+  Add one hint: on iOS, Safari can delete the data of sites that aren't installed after some days without use. The installed app keeps it. This is a real reason to install, because the offline outbox lives in that storage.
+- **Android without `canPrompt`** (Firefox, sometimes Samsung Internet): the how-to sheet with "Menü ⋮ → Zum Startbildschirm hinzufügen" (`install-android-sheet`).
+
+**Settings entry** (`settings-install`). It's always there unless the app is `standalone`, and it uses the same logic, so the hint can be found again after the banner was dismissed.
+
+**Manifest and head** (`static/manifest.webmanifest`, `src/app.html`):
+- Manifest: `"id": "/"`, `"lang": "de"`, a German `description` ("Gemeinsame Einkaufslisten, die auch offline funktionieren"), `"categories": ["shopping", "productivity"]`.
+- Optionally add `screenshots`, one `form_factor: "narrow"` (1080×1920 or similar) and one `"wide"`. Chrome then shows a richer install dialog. Generate them with Playwright from a seeded demo list in light mode and store them in `static/screenshots/`.
+- `<meta name="apple-mobile-web-app-title" content="shoppy">`, `<meta name="mobile-web-app-capable" content="yes">` and `<meta name="apple-mobile-web-app-status-bar-style" content="default">`.
+- `viewport-fit=cover` in the viewport meta, plus safe-area padding: `env(safe-area-inset-top)` on the app bar and `env(safe-area-inset-bottom)` on the bottom of sheets, the drawer and the list end. Otherwise the iPhone notch and home indicator cover content in standalone mode.
+
+**Messages.** `install_title`, `install_text`, `install_button`, `install_howto`, `install_dismiss`, `install_ios_step_share`, `install_ios_step_add`, `install_ios_step_confirm`, `install_ios_storage_hint`, `install_android_manual`, `install_done`.
+
+**Tests** (`install.e2e.ts`):
+1. Dispatch a synthetic `beforeinstallprompt` with `page.evaluate`: an `Event` with stub `prompt()` and `userChoice` that record the call. Then the banner shows, the button calls `prompt`, and after `appinstalled` the banner is gone.
+2. An iPhone context (`devices['iPhone 15']` with the Chromium engine, so only the user agent and viewport change) shows the how-to sheet.
+3. Dismissing it hides the banner across a reload.
+4. With `navigator.standalone` stubbed to `true` via `addInitScript`, no banner appears.
+5. Unit tests for the platform detection.
+
+**Acceptance on real devices (the user checks; HTTPS is live now).**
+- Android Chrome or Brave: the banner, the native dialog, the app icon on the home screen, and the app opening standalone.
+- iPhone Safari: the how-to, the icon, standalone mode, and logging in **inside the installed app**. On iOS the installed app has its own cookies and storage, separate from Safari, and the Authentik redirect leaves the app's scope and comes back. Report whether the user lands back in the app logged in. If not, file a follow-up; don't hack around it blind.
+
+#### 8c – Closing the item sheet feels native (swipe down, back button)
+
+**Findings** (`ItemSheet.svelte`):
+- It's a fixed overlay with a grab handle that is only decoration. There is no drag logic.
+- In a mobile **browser tab**, as opposed to the installed app, a downward pull is taken by the browser's **pull-to-refresh**. It reloads the page instead of closing the sheet. That is why it "feels weird without the app".
+- The Android back gesture leaves the list instead of closing the sheet.
+
+**Fix: a reusable Svelte action, `src/lib/sheet.ts`, with `use:dismissable={{ onClose }}`.** Use it in `ItemSheet`, and in `ShareDialog` and the 8b how-to sheets if they share the bottom-sheet layout.
+- **Stop pull-to-refresh.**
+  - Set `overscroll-behavior: contain` on the sheet's scroll container.
+  - While any sheet is open, set `overscroll-behavior-y: none` and `overflow: hidden` on `document.documentElement`, so the page behind can't scroll. Restore both on close.
+- **Drag to close.**
+  - Use pointer events (`pointerdown/move/up/cancel` with `setPointerCapture`) on the **handle and header area** (`sheet-handle`), with `touch-action: none` only there.
+  - Also start the drag from the content area if `scrollTop === 0` and the first move goes downward. Don't start on `input`, `textarea`, `button` or `select`.
+  - While dragging, set `transform: translateY(dy)` (no negative values) and fade the backdrop.
+  - On release, close if `dy > 120px` or the velocity is above about 0.6 px/ms. Otherwise snap back with a 200 ms transition.
+  - Only on touch or pen; ignore mouse, since desktop has the backdrop click and Esc.
+- **Back closes the sheet.**
+  - Opening the sheet pushes a history entry with SvelteKit shallow routing. Kit 3.5 exports `pushState`/`replaceState` from `$app/navigation`, and `page.state` comes from `$app/state`. Check the signatures in `node_modules/@sveltejs/kit/src/runtime/app/navigation/public.d.ts`.
+  - Add `App.PageState { sheet?: string }` in `src/app.d.ts`. The list page derives the open sheet from `page.state.sheet` instead of the local `sheetId`.
+  - Closing by X, swipe, backdrop or Esc calls `history.back()`. The browser's back button then just pops the state. Handle a sheet opened from a reload (no state): closing then just clears it.
+  - The photo viewer inside the sheet works the same way, one level deeper, so back closes the viewer first.
+- **Animations.** The sheet slides up on open and down on close (~200 ms) using Svelte `fly`/`fade`, and is disabled under `prefers-reduced-motion`.
+
+**Tests**
+- e2e with a `hasTouch: true` mobile context:
+  1. A touch drag on `sheet-handle` (use `page.touchscreen` or dispatch pointer events with `pointerType: 'touch'`) beyond the threshold closes the sheet. A short drag snaps back and leaves it open.
+  2. `page.goBack()` with the sheet open closes it, and the URL is still the list.
+  3. X, backdrop and Esc still work, with no extra history entries left behind: after closing, `goBack` leaves the list as before.
+- Manual on a phone in a normal browser tab: swiping down closes the sheet and doesn't reload the page.
+
+#### 8d – Quick-add dropdown: nicer, with category icon and an add action
+
+**Current state** (`QuickAdd.svelte`): a plain `<ul role="listbox">` of names. Checked items get the text "zuletzt abgehakt". There is no icon, no metadata, and no explicit "add new" row.
+
+**New row layout** (each row still `role="option"`, min height 56 px):
+- Left: `CategoryCircle` with size 32, using the item's `category_id` looked up in the list's categories. This is the "section icon per item" the user asked for.
+- Middle, line 1: the name, with the matched part in **bold**. Compute it from `normalizeName`, mapped back to the original string, or simply use a case-insensitive `indexOf` on the display name.
+- Middle, line 2 (small, muted): the saved quantity, brand and `StoreBadge` (small) if set. For checked items add "zuletzt abgehakt · vor 2 Tagen" using `relTime`.
+- Right: an action icon.
+  - `Plus` in an accent-tinted circle (`suggestion-add`) for checked items, meaning re-add.
+  - For items already open on the list, `Check` in a muted circle plus the label "auf der Liste". Choosing such an item keeps the current behaviour (the "already on the list" toast). Alternatively it could open the item's sheet; keep the toast unless that turns out to feel wrong.
+
+**"Add new" row** (`suggestion-new`). Show it when the typed name has no exact match (rank 0), so the user sees what Enter will do.
+- The first row is "„Hafermilch“ hinzufügen", with a `Plus` icon and the category guessed by `guessCategory` (`quickadd/categorize.ts`) as its circle.
+- Show the parsed quantity and store as chips, for example "2 l" or the "Rewe" badge, so the parser's interpretation is visible before Enter.
+- Enter with no row highlighted keeps today's behaviour (adds the typed text).
+
+**Look**
+- Rounded `rounded-2xl` panel, `shadow-xl`, subtle dividers between rows (`divide-y divide-line`), and a `max-h` of about 60 dvh with `overflow-y-auto` and `overscroll-behavior: contain`.
+- Highlight the active row with `bg-surface-2` and keep `aria-activedescendant` in sync. In dark mode use the existing tokens only.
+- The quick-add bar is sticky at the top, so the panel opens downward. Make sure it isn't hidden under the mobile keyboard: limit the height to `calc(100dvh - <bar offset>)`, using `visualViewport` if needed.
+
+**Matcher.** `suggest()` returns items. Add the category (via the page's categories map or a prop) in the component; don't change the matcher's API. Keep the limit at 6 suggestions plus the "new" row.
+
+**Tests**
+- Unit tests for the highlight helper (match at the start, in the middle, accents, ß).
+- e2e:
+  1. Typing "milch" shows rows with a category icon (`suggestion-icon`).
+  2. A checked item shows the add icon, and choosing it re-adds the item.
+  3. A new name shows `suggestion-new` with the guessed category, and choosing it adds the item.
+  4. Keyboard up/down/Enter still works.
+- Update existing e2e selectors that rely on the old row text, if any.
+
+#### Later (not part of Phase 8 unless the user asks)
+- Managing custom stores (name, monogram, colors) in settings. The `store.upsert` op already exists and only the UI is missing; this was deferred from Phase 3.
+- Grouping the list by store instead of by category.
+- An "update available" prompt for the service worker.
+- Phase 9 cleanup: an axe accessibility pass (`@axe-core/playwright`, no serious violations on the main screens), and a README with screenshots.
 
 ---
 

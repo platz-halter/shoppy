@@ -7,7 +7,7 @@
 	import { live } from '#lib/db/live.svelte.js';
 	import { createList } from '#lib/actions.js';
 	import { navOpen } from '#lib/ui.js';
-	import { ListPlus } from '@lucide/svelte';
+	import { ListPlus, Settings } from '@lucide/svelte';
 
 	const uid = $props.id(); // the sidebar and the drawer both render this component
 
@@ -83,4 +83,14 @@
 			<ListPlus size={22} />
 		</button>
 	</form>
+	<a
+		href={resolve('/settings')}
+		onclick={() => navOpen.set(false)}
+		aria-current={page.url.pathname === '/settings' ? 'page' : undefined}
+		class="flex min-h-12 items-center gap-3 border-t border-line px-4 text-lg hover:bg-surface-2"
+		data-testid="nav-settings"
+	>
+		<Settings size={20} />
+		{m.settings_open()}
+	</a>
 </nav>

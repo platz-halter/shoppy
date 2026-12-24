@@ -192,6 +192,23 @@ export class SyncEngine {
 		}
 	}
 
+	/** Sign out: end the server session, stop syncing and forget local data (the device may be shared). */
+	async signOut(): Promise<void> {
+		try {
+			await this.fetchFn(`${this.base}/api/auth/logout`, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'X-Shoppy': '1' }
+			});
+		} catch {
+			/* offline: the cookie stays until the next online sign-out; local data is wiped anyway */
+		}
+		this.stop();
+		await this.wipe();
+		if (typeof caches !== 'undefined') await caches.delete('images-v1').catch(() => false); // private photos
+		this.patch({ me: null, pending: 0, synced: false, wsConnected: false, authRequired: true });
+	}
+
 	/** Forget everything local (user switch). */
 	async wipe(): Promise<void> {
 		await this.db.transaction(

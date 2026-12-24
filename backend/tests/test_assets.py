@@ -5,7 +5,8 @@ async def test_auth_config_is_public(app):
     async with httpx.AsyncClient(
         transport=httpx.ASGITransport(app=app), base_url="http://test"
     ) as c:
-        assert (await c.get("/api/auth/config")).json() == {"mode": "dev"}
+        cfg = (await c.get("/api/auth/config")).json()
+        assert cfg["mode"] == "dev" and cfg["version"]  # version feeds the settings page
 
 
 async def test_logo_listing_and_serving(app, anna):
