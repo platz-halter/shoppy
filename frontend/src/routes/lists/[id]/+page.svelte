@@ -12,6 +12,7 @@
 	import type { ItemRow as ItemModel, ListRow } from '#lib/db/types.js';
 	import CategoryCircle from '#lib/components/CategoryCircle.svelte';
 	import ItemRow from '#lib/components/ItemRow.svelte';
+	import { closeLayer, openLayer } from '#lib/layers.js';
 	import ItemSheet from '#lib/components/ItemSheet.svelte';
 	import QuickAdd from '#lib/components/QuickAdd.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
@@ -70,8 +71,9 @@
 	);
 
 	let storeFilter = $state<string | null>(null);
-	let sheetId = $state<string | null>(null);
-	let sharing = $state(false);
+	// Sheet and dialog are history entries (see layers.ts), so Back closes them.
+	const sheetId = $derived(page.state.sheet ?? null);
+	const sharing = $derived(page.state.share === true);
 	let checkedLimit = $state(30);
 	let menu = $state<'closed' | 'open' | 'rename' | 'delete'>('closed');
 	let renameValue = $state('');
@@ -81,8 +83,6 @@
 	$effect(() => {
 		void listId;
 		storeFilter = null;
-		sheetId = null;
-		sharing = false;
 		checkedLimit = 30;
 		menu = 'closed';
 		if (listId) localStorage.setItem('shoppy.lastList', listId);
@@ -171,7 +171,7 @@
 		<StatusPill />
 		<button
 			class="grid size-11 place-items-center rounded-lg"
-			onclick={() => (sharing = true)}
+			onclick={() => openLayer('share', true)}
 			aria-label={m.share()}
 			data-testid="share-open"
 		>
@@ -321,7 +321,7 @@
 							users={userMap}
 							showAdder={memberCount.current > 1}
 							photo={photoOf.current[item.id] ?? null}
-							onOpen={() => (sheetId = item.id)}
+							onOpen={() => openLayer('sheet', item.id)}
 							onCheck={() => checkItem(item)}
 							onReadd={() => readdItem(item.id)}
 						/>
@@ -342,7 +342,7 @@
 							users={userMap}
 							showAdder={false}
 							photo={photoOf.current[item.id] ?? null}
-							onOpen={() => (sheetId = item.id)}
+							onOpen={() => openLayer('sheet', item.id)}
 							onCheck={() => {}}
 							onReadd={() => readdItem(item.id)}
 						/>
@@ -361,9 +361,9 @@
 	</main>
 
 	{#if sheetId}
-		<ItemSheet itemId={sheetId} {listId} onClose={() => (sheetId = null)} />
+		<ItemSheet itemId={sheetId} {listId} onClose={() => closeLayer('sheet')} />
 	{/if}
 	{#if sharing}
-		<ShareDialog {listId} onClose={() => (sharing = false)} />
+		<ShareDialog {listId} onClose={() => closeLayer('share')} />
 	{/if}
 {/if}

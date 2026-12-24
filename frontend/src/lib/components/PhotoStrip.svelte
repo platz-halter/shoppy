@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { page } from '$app/state';
+	import { closeLayer, openLayer } from '#lib/layers.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { db } from '#lib/sync/index.js';
 	import { live } from '#lib/db/live.svelte.js';
@@ -27,7 +29,8 @@
 	};
 	onDestroy(() => Object.values(urls).forEach((u) => URL.revokeObjectURL(u)));
 
-	let viewing = $state<string | null>(null);
+	// The full-size viewer is a history entry: Back closes it before the item sheet.
+	const viewing = $derived(page.state.photo ?? null);
 
 	async function pick(e: Event) {
 		const input = e.currentTarget as HTMLInputElement;
@@ -39,7 +42,7 @@
 	function onKeyCapture(e: KeyboardEvent) {
 		if (viewing && e.key === 'Escape') {
 			e.stopPropagation();
-			viewing = null;
+			closeLayer('photo');
 		}
 	}
 	const btn = 'flex min-h-11 items-center gap-2 rounded-xl border border-line px-4 font-medium';
@@ -81,7 +84,11 @@
 					class="relative aspect-square overflow-hidden rounded-xl bg-surface-2"
 					data-testid="photo"
 				>
-					<button class="size-full" onclick={() => (viewing = p.id)} aria-label={m.photo_view()}>
+					<button
+						class="size-full"
+						onclick={() => openLayer('photo', p.id)}
+						aria-label={m.photo_view()}
+					>
 						<img
 							class="size-full object-cover"
 							src={`/api/images/${p.id}/thumb`}
@@ -130,7 +137,7 @@
 		aria-modal="true"
 		aria-label={m.photo_view()}
 		tabindex="-1"
-		onpointerdown={() => (viewing = null)}
+		onpointerdown={() => closeLayer('photo')}
 	>
 		<img
 			class="max-h-full max-w-full object-contain"
@@ -141,7 +148,7 @@
 		<button
 			class="absolute top-3 right-3 grid size-12 place-items-center rounded-full bg-white/20 text-white"
 			aria-label={m.photo_close()}
-			onclick={() => (viewing = null)}
+			onclick={() => closeLayer('photo')}
 		>
 			<X size={26} />
 		</button>

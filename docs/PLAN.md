@@ -461,6 +461,8 @@ What it shows depends on the platform:
   3. X, backdrop and Esc still work, with no extra history entries left behind: after closing, `goBack` leaves the list as before.
 - Manual on a phone in a normal browser tab: swiping down closes the sheet and doesn't reload the page.
 
+> **8c notes (implemented):** a shared `BottomSheet` component replaced three copies of the overlay markup; touch events instead of the planned pointer events (a vertical pan cancels pointer events unless `touch-action: none` is set on the whole sheet, which would break scrolling and inputs); photo viewer, share dialog and item sheet are all history layers. The how-to sheet gets drag and slide but no history entry. Still to check on a real phone: swiping down in a normal browser tab no longer reloads the page.
+
 #### 8d – Quick-add dropdown: nicer, with category icon and an add action
 
 **Current state** (`QuickAdd.svelte`): a plain `<ul role="listbox">` of names. Checked items get the text "zuletzt abgehakt". There is no icon, no metadata, and no explicit "add new" row.

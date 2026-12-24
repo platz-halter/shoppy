@@ -5,7 +5,12 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** Open item sheet (item id), share dialog and photo viewer (image id). */
+			sheet?: string;
+			share?: boolean;
+			photo?: string;
+		}
 		// interface Platform {}
 	}
 }
