@@ -169,7 +169,8 @@ test('the browser bar uses the app surface colour, not the brand purple', async 
 		string,
 		string
 	>;
-	expect(manifest.theme_color).toBe('#ffffff');
+	// The manifest colour is static and also paints the Android navigation bar: black in any theme.
+	expect(manifest.theme_color).toBe('#000000');
 	await resetPrefs(page);
 	await context.close();
 });
