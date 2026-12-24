@@ -7,7 +7,7 @@
 	import { startUploads } from '#lib/uploads.js';
 	import { refreshLogos } from '#lib/storeLogos.js';
 	import { navOpen } from '#lib/ui.js';
-	import { applyServerPrefs, syncDocumentLang } from '#lib/prefs.js';
+	import { applyServerPrefs, syncDocumentLang, watchSystemTheme } from '#lib/prefs.js';
 	import { install } from '#lib/install.svelte.js';
 	import ListNav from '#lib/components/ListNav.svelte';
 	import Login from '#lib/components/Login.svelte';
@@ -24,6 +24,7 @@
 
 	onMount(() => {
 		syncDocumentLang();
+		watchSystemTheme();
 		install.init();
 		startUploads();
 		void engine.start().then(() => {

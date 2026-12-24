@@ -149,3 +149,27 @@ test('signing out with unsent changes asks first', async ({ browser }) => {
 	await expect(a.page.getByTestId('login-anna')).toHaveCount(0); // still signed in
 	await a.context.close();
 });
+
+test('the browser bar uses the app surface colour, not the brand purple', async ({ browser }) => {
+	const context = await browser.newContext({ locale: 'de-DE', colorScheme: 'dark' });
+	const page = await context.newPage();
+	await page.goto('/api/auth/dev-login?user=anna&next=/settings');
+	const bar = page.locator('meta[name="theme-color"]');
+	await expect(bar).toHaveAttribute('content', '#1d1a24'); // system = dark
+	await expect(page.getByTestId('settings-title')).toBeVisible(); // the app is up and listening
+	await page.emulateMedia({ colorScheme: 'light' }); // the OS switches: the bar follows
+	await expect(bar).toHaveAttribute('content', '#ffffff');
+	await page.emulateMedia({ colorScheme: 'dark' });
+	await page.getByTestId('theme-light').click(); // an explicit choice beats the OS
+	await expect(bar).toHaveAttribute('content', '#ffffff');
+	await page.reload();
+	await expect(bar).toHaveAttribute('content', '#ffffff'); // set before the app loads
+
+	const manifest = (await (await page.request.get('/manifest.webmanifest')).json()) as Record<
+		string,
+		string
+	>;
+	expect(manifest.theme_color).toBe('#ffffff');
+	await resetPrefs(page);
+	await context.close();
+});
