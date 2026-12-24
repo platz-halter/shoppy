@@ -36,6 +36,22 @@ The app refuses to start (and says why) if a required value is missing, still `c
 session secret is shorter than 32 characters. It also refuses `SHOPPY_AUTH_MODE=dev` for any
 non-local URL.
 
+### Sharing a host with other compose stacks
+
+On a host that already runs other stacks (e.g. the household system), use `compose.deploy.yaml`
+instead of `compose.yaml`: it is project-isolated (`name: shoppy`, own network and volume), uses the
+pre-built image only, caps memory, and publishes port 8000. Keep shoppy in its own folder with its
+own `.env`; docker compose reads the `.env` of the folder it runs in.
+
+```bash
+mkdir ~/shoppy && cd ~/shoppy
+# copy compose.deploy.yaml and .env.example here (or git clone and cd into it)
+cp .env.example .env && $EDITOR .env      # set SHOPPY_BIND to the LXC's LAN IP
+docker compose -f compose.deploy.yaml up -d
+```
+
+With Caddy in another LXC: `shoppy.example.com { reverse_proxy <lxc-ip>:8000 }`.
+
 ## 2. Image source
 
 - **Release image:** pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml` and publishes
