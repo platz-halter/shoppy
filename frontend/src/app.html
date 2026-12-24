@@ -3,7 +3,7 @@
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-		<meta name="theme-color" content="#7e57c2" />
+		<meta name="theme-color" content="#ffffff" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<meta name="apple-mobile-web-app-title" content="shoppy" />
@@ -25,14 +25,25 @@
 					if (!localStorage.getItem('shoppy-lang-chosen'))
 						localStorage.removeItem('PARAGLIDE_LOCALE');
 					var t = localStorage.getItem('shoppy-theme');
-					if (t === 'light' || t === 'dark') {
-						document.documentElement.dataset.theme = t;
-						var c = t === 'dark' ? '#1d1a24' : '#7e57c2';
-						document.querySelector('meta[name="theme-color"]').setAttribute('content', c);
-					}
+					if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
 				} catch (e) {
 					/* storage blocked */
 				}
+			})();
+			// The browser's address/status bar follows the app's own surface colour, not the brand
+			// purple: white in light mode, the dark surface in dark mode (also for "system").
+			(function () {
+				var t = null;
+				try {
+					t = localStorage.getItem('shoppy-theme');
+				} catch (e) {
+					/* storage blocked */
+				}
+				var dark =
+					t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+				document
+					.querySelector('meta[name="theme-color"]')
+					.setAttribute('content', dark ? '#1d1a24' : '#ffffff');
 			})();
 		</script>
 		<title>shoppy</title>

@@ -14,7 +14,8 @@ export type Locale = 'de' | 'en';
 export const THEME_KEY = 'shoppy-theme';
 /** Set once the language was chosen explicitly (here or from the server); see app.html. */
 export const LANG_KEY = 'shoppy-lang-chosen';
-const THEME_COLOR = { light: '#7e57c2', dark: '#1d1a24' } as const;
+// The browser's address/status bar matches the app bar (the --surface token), not the brand purple.
+const THEME_COLOR = { light: '#ffffff', dark: '#1d1a24' } as const;
 
 function stored(key: string): string | null {
 	try {
@@ -39,6 +40,13 @@ export function applyTheme(theme: Theme): void {
 	document
 		.querySelector('meta[name="theme-color"]')
 		?.setAttribute('content', dark ? THEME_COLOR.dark : THEME_COLOR.light);
+}
+
+/** With theme "system", the bar colour must follow the OS switching between light and dark. */
+export function watchSystemTheme(): void {
+	matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+		if (getTheme() === 'system') applyTheme('system');
+	});
 }
 
 async function sync(body: { theme?: Theme; locale?: Locale }): Promise<void> {
