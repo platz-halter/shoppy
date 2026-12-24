@@ -171,5 +171,10 @@
 	"install_android_step_add": "Wähle „Zum Startbildschirm hinzufügen“ oder „App installieren“.",
 	"install_android_step_confirm": "Bestätige mit „Hinzufügen“.",
 	"install_got_it": "Verstanden",
-	"install_settings_title": "App installieren"
+	"install_settings_title": "App installieren",
+	"suggestion_on_list": "auf der Liste",
+	"suggestion_readd": "Wieder auf die Liste setzen",
+	"suggestion_add_new": "„{name}“ hinzufügen",
+	"suggestion_checked_ago": "Zuletzt abgehakt · {when}",
+	"suggestion_category": "Kategorie: {name}"
 }
