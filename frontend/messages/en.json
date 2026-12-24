@@ -171,5 +171,10 @@
 	"install_android_step_add": "Choose “Add to Home screen” or “Install app”.",
 	"install_android_step_confirm": "Confirm with “Add”.",
 	"install_got_it": "Got it",
-	"install_settings_title": "Install app"
+	"install_settings_title": "Install app",
+	"suggestion_on_list": "on the list",
+	"suggestion_readd": "Put back on the list",
+	"suggestion_add_new": "Add “{name}”",
+	"suggestion_checked_ago": "Ticked off {when}",
+	"suggestion_category": "Category: {name}"
 }

@@ -496,6 +496,8 @@ What it shows depends on the platform:
   4. Keyboard up/down/Enter still works.
 - Update existing e2e selectors that rely on the old row text, if any.
 
+> **8d notes (implemented):** the "add new" row is the *last* row, not the first as originally planned: with it first, ArrowDown plus Enter after typing a prefix would add the typed text instead of the first suggestion (and the existing e2e test and muscle memory rely on that). Open items choose-to-toast ("steht schon auf der Liste") unchanged.
+
 #### Later (not part of Phase 8 unless the user asks)
 - Managing custom stores (name, monogram, colors) in settings. The `store.upsert` op already exists and only the UI is missing; this was deferred from Phase 3.
 - Grouping the list by store instead of by category.
