@@ -8,7 +8,7 @@ shoppy is a self-hosted shopping list for the homelab. It is offline-capable, li
 
 **Read `docs/PLAN.md` before starting work.** It contains the settled decisions, data model, sync protocol, UX spec and the phase-by-phase build order. Implement phases in order, one branch and one PR per phase (`phase-N-<slug>`), and keep CI green.
 
-Status: Phases 0-7 are done (scaffold, data model + sync API, WebSocket + client sync engine, main UI, PWA/offline shell, sharing + history, photos, Authentik OIDC + deployment docs). Next is Phase 8 (i18n/theme/a11y polish, README screenshots; `release.yml` was pulled forward into Phase 7). Update this file when commands or architecture change.
+Status: Phases 0-7 are done (scaffold, data model + sync API, WebSocket + client sync engine, main UI, PWA/offline shell, sharing + history, photos, Authentik OIDC + deployment docs). Next is Phase 8, split into four PRs (8a settings + German default, 8b install prompt, 8c sheet gestures, 8d quick-add dropdown); the spec is in docs/PLAN.md. `release.yml` was pulled forward into Phase 7. Update this file when commands or architecture change.
 
 ## Stack (summary; details in docs/PLAN.md)
 
