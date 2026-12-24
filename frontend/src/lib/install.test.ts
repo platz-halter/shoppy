@@ -41,7 +41,7 @@ describe('shouldShowBanner', () => {
 	});
 	it('stays away where it cannot help', () => {
 		expect(shouldShowBanner({ ...base, platform: 'desktop' })).toBe(false);
-		// Chrome on Android fires no event once installed: do not nag with manual steps
+		// Android without an event shows nothing until the wait for the event has run out
 		expect(shouldShowBanner({ ...base, platform: 'android' })).toBe(false);
 		expect(shouldShowBanner({ ...base, platform: 'android', manualAndroid: true })).toBe(true);
 	});
@@ -50,6 +50,11 @@ describe('shouldShowBanner', () => {
 		expect(shouldShowBanner({ ...base, installed: true })).toBe(false);
 		expect(shouldShowBanner({ ...base, dismissed: true })).toBe(false);
 		expect(shouldShowBanner({ ...base, hasItems: false })).toBe(false);
+	});
+	it('Android always gets a settings entry, native or manual', () => {
+		expect(canOfferInstall({ ...base, platform: 'android' })).toBe(true);
+		expect(canOfferInstall({ ...base, platform: 'android', standalone: true })).toBe(false);
+		expect(canOfferInstall({ ...base, platform: 'desktop' })).toBe(false);
 	});
 	it('the settings entry ignores dismissal and list contents', () => {
 		expect(canOfferInstall({ ...base, dismissed: true, hasItems: false })).toBe(true);

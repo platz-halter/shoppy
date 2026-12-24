@@ -3,6 +3,8 @@ import { add, createList, openItem, unique } from './helpers';
 
 const IPHONE =
 	'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
+const ANDROID_CHROME =
+	'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36';
 const ANDROID_FIREFOX = 'Mozilla/5.0 (Android 14; Mobile; rv:127.0) Gecko/127.0 Firefox/127.0';
 
 /** A signed-in device with its own user agent and a list that has one item. */
@@ -116,6 +118,31 @@ test('Android Firefox, which has no native prompt, gets the manual steps', async
 	const { context, page } = await deviceWith(browser, { userAgent: ANDROID_FIREFOX });
 	await page.getByTestId('install-howto').click();
 	await expect(page.getByTestId('install-android-sheet')).toContainText('Startbildschirm');
+	await context.close();
+});
+
+test('Android Chrome that never gets the install event falls back to manual steps', async ({
+	browser
+}) => {
+	const { context, page } = await deviceWith(browser, { userAgent: ANDROID_CHROME });
+	// the settings entry is there right away
+	await page.getByTestId('nav-settings').click();
+	await expect(page.getByTestId('settings-install')).toBeVisible();
+	await page.getByTestId('settings-back').click();
+	// the banner follows once the wait for the browser's event has run out
+	await expect(page.getByTestId('install-howto')).toBeVisible({ timeout: 10_000 });
+	await page.getByTestId('install-howto').click();
+	await expect(page.getByTestId('install-android-sheet')).toContainText('Startbildschirm');
+	await context.close();
+});
+
+test('on Android the native prompt wins when the event does arrive', async ({ browser }) => {
+	const { context, page } = await deviceWith(browser, { userAgent: ANDROID_CHROME });
+	await fireInstallPrompt(page);
+	await expect(page.getByTestId('install-button')).toBeVisible();
+	await page.waitForTimeout(4500); // past the fallback wait: still the native button
+	await expect(page.getByTestId('install-button')).toBeVisible();
+	await expect(page.getByTestId('install-howto')).toHaveCount(0);
 	await context.close();
 });
 
