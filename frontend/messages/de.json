@@ -156,5 +156,20 @@
 	"settings_source": "Quellcode auf GitHub",
 	"logout_hint": "Beendet nur die Sitzung in shoppy. Deine Authentik-Anmeldung bleibt bestehen.",
 	"logout_pending": "Es gibt noch {count} nicht gesendete Änderungen. Sie gehen verloren, wenn du dich jetzt abmeldest.",
-	"logout_confirm": "Trotzdem abmelden"
+	"logout_confirm": "Trotzdem abmelden",
+	"install_title": "shoppy installieren",
+	"install_text": "Schneller Zugriff vom Startbildschirm, und die Listen funktionieren auch offline.",
+	"install_button": "Installieren",
+	"install_howto": "So geht’s",
+	"install_dismiss": "Hinweis ausblenden",
+	"install_howto_title": "shoppy zum Startbildschirm hinzufügen",
+	"install_ios_step_share": "Tippe unten (oder oben) im Browser auf „Teilen“.",
+	"install_ios_step_add": "Wähle „Zum Home-Bildschirm“.",
+	"install_ios_step_confirm": "Tippe auf „Hinzufügen“. Danach öffnest du shoppy über das neue Symbol.",
+	"install_ios_storage_hint": "Tipp: Safari kann die Daten von Webseiten löschen, die einige Tage nicht geöffnet wurden. Die installierte App behält sie.",
+	"install_android_step_menu": "Öffne das Browser-Menü (⋮).",
+	"install_android_step_add": "Wähle „Zum Startbildschirm hinzufügen“ oder „App installieren“.",
+	"install_android_step_confirm": "Bestätige mit „Hinzufügen“.",
+	"install_got_it": "Verstanden",
+	"install_settings_title": "App installieren"
 }

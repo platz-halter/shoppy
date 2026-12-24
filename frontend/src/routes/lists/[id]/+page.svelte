@@ -17,6 +17,7 @@
 	import StatusPill from '#lib/components/StatusPill.svelte';
 	import StoreBadge from '#lib/components/StoreBadge.svelte';
 	import ShareDialog from '#lib/components/ShareDialog.svelte';
+	import InstallBanner from '#lib/components/InstallBanner.svelte';
 	import { EllipsisVertical, Menu, ShoppingBasket, UserPlus } from '@lucide/svelte';
 
 	const sync = engine.store;
@@ -257,7 +258,8 @@
 		</div>
 	</header>
 
-	<main class="mx-auto w-full max-w-[44rem] flex-1 pb-24">
+	<main class="mx-auto w-full max-w-[44rem] flex-1 pb-[max(6rem,env(safe-area-inset-bottom))]">
+		<InstallBanner hasItems={items.current.some((i) => !i.deleted_at)} />
 		<div class="sticky top-[3.75rem] z-10 bg-bg px-4 pt-3 pb-2">
 			<QuickAdd {listId} bind:input={quickInput} />
 			{#if storesInUse.length}

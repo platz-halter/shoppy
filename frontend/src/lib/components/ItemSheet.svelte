@@ -130,7 +130,7 @@
 		aria-modal="true"
 		aria-label={m.sheet_label()}
 		tabindex="-1"
-		class="relative max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-surface p-4 pb-8 shadow-2xl outline-none md:max-w-lg md:rounded-2xl md:pb-6"
+		class="relative max-h-[92dvh] w-full overflow-y-auto rounded-t-2xl bg-surface p-4 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-2xl outline-none md:max-w-lg md:rounded-2xl md:pb-6"
 		data-testid="item-sheet"
 	>
 		{#if it && eff}

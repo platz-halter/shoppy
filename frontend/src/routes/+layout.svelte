@@ -8,6 +8,7 @@
 	import { refreshLogos } from '#lib/storeLogos.js';
 	import { navOpen } from '#lib/ui.js';
 	import { applyServerPrefs, syncDocumentLang } from '#lib/prefs.js';
+	import { install } from '#lib/install.svelte.js';
 	import ListNav from '#lib/components/ListNav.svelte';
 	import Login from '#lib/components/Login.svelte';
 	import Snackbar from '#lib/components/Snackbar.svelte';
@@ -23,6 +24,7 @@
 
 	onMount(() => {
 		syncDocumentLang();
+		install.init();
 		startUploads();
 		void engine.start().then(() => {
 			booting = false;

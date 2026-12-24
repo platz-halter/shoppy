@@ -5,6 +5,8 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { db, engine } from '#lib/sync/index.js';
 	import { live } from '#lib/db/live.svelte.js';
+	import { canOfferInstall, install } from '#lib/install.svelte.js';
+	import InstallHowTo from '#lib/components/InstallHowTo.svelte';
 	import { chooseLocale, chooseTheme, getTheme, type Locale, type Theme } from '#lib/prefs.js';
 	import { ArrowLeft, LogOut } from '@lucide/svelte';
 
@@ -14,6 +16,8 @@
 	let version = $state('');
 	let confirming = $state(false);
 	let busy = $state(false);
+	let howto = $state(false);
+	const offerInstall = $derived(canOfferInstall(install.input(true)));
 
 	const uploads = live(
 		() => null,
@@ -110,6 +114,20 @@
 		</div>
 	</section>
 
+	{#if offerInstall}
+		<section class="rounded-2xl border border-line bg-surface p-4" data-testid="settings-install">
+			<h2 class="mb-1 font-semibold">{m.install_settings_title()}</h2>
+			<p class="mb-3 text-sm text-muted">{m.install_text()}</p>
+			<button
+				class="min-h-12 w-full rounded-xl bg-accent px-4 font-semibold text-accent-fg"
+				onclick={() => (install.canPrompt ? void install.prompt() : (howto = true))}
+				data-testid="settings-install-button"
+			>
+				{install.canPrompt ? m.install_button() : m.install_howto()}
+			</button>
+		</section>
+	{/if}
+
 	<section class="rounded-2xl border border-line bg-surface p-4" data-testid="settings-account">
 		<h2 class="mb-3 font-semibold">{m.settings_account()}</h2>
 		{#if $sync.me}
@@ -170,3 +188,7 @@
 		</a>
 	</section>
 </main>
+
+{#if howto && install.platform !== 'desktop'}
+	<InstallHowTo platform={install.platform} onClose={() => (howto = false)} />
+{/if}

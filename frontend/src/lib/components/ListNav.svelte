@@ -36,7 +36,7 @@
 	}
 </script>
 
-<nav aria-label={m.lists_title()} class="flex h-full flex-col">
+<nav aria-label={m.lists_title()} class="flex h-full flex-col pb-[env(safe-area-inset-bottom)]">
 	<h2 class="px-4 pt-4 pb-2 text-sm font-semibold tracking-wide text-muted uppercase">
 		{m.lists_title()}
 	</h2>

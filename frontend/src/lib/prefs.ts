@@ -51,8 +51,8 @@ async function sync(body: { theme?: Theme; locale?: Locale }): Promise<void> {
 
 export async function chooseTheme(theme: Theme): Promise<void> {
 	try {
-		if (theme === 'system') localStorage.removeItem(THEME_KEY);
-		else localStorage.setItem(THEME_KEY, theme);
+		// "system" is a choice too: without a stored value the server's (possibly stale) value wins.
+		localStorage.setItem(THEME_KEY, theme);
 	} catch {
 		/* storage blocked: applies for this session only */
 	}
