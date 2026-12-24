@@ -156,5 +156,20 @@
 	"settings_source": "Source code on GitHub",
 	"logout_hint": "This only ends your shoppy session. Your Authentik sign-in stays active.",
 	"logout_pending": "{count} changes have not been sent yet. They will be lost if you sign out now.",
-	"logout_confirm": "Sign out anyway"
+	"logout_confirm": "Sign out anyway",
+	"install_title": "Install shoppy",
+	"install_text": "Quick access from your home screen, and your lists work offline.",
+	"install_button": "Install",
+	"install_howto": "How to",
+	"install_dismiss": "Hide this hint",
+	"install_howto_title": "Add shoppy to your home screen",
+	"install_ios_step_share": "Tap “Share” in your browser, at the bottom or top of the screen.",
+	"install_ios_step_add": "Choose “Add to Home Screen”.",
+	"install_ios_step_confirm": "Tap “Add”. Then open shoppy from the new icon.",
+	"install_ios_storage_hint": "Tip: Safari may delete the data of websites that were not opened for a few days. The installed app keeps it.",
+	"install_android_step_menu": "Open the browser menu (⋮).",
+	"install_android_step_add": "Choose “Add to Home screen” or “Install app”.",
+	"install_android_step_confirm": "Confirm with “Add”.",
+	"install_got_it": "Got it",
+	"install_settings_title": "Install app"
 }

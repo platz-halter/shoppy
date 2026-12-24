@@ -428,6 +428,8 @@ What it shows depends on the platform:
 - Android Chrome or Brave: the banner, the native dialog, the app icon on the home screen, and the app opening standalone.
 - iPhone Safari: the how-to, the icon, standalone mode, and logging in **inside the installed app**. On iOS the installed app has its own cookies and storage, separate from Safari, and the Authentik redirect leaves the app's scope and comes back. Report whether the user lands back in the app logged in. If not, file a follow-up; don't hack around it blind.
 
+> **8b notes (implemented):** manifest `screenshots` (richer Chrome install dialog) were skipped; they can be added later. Android Chromium shows the banner only when the native event arrives, because a browser tab of an already installed app gets no event and manual steps would nag; Firefox on Android gets the manual banner. The iOS login-inside-the-installed-app check is still open (needs a real device).
+
 #### 8c – Closing the item sheet feels native (swipe down, back button)
 
 **Findings** (`ItemSheet.svelte`):

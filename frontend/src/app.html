@@ -2,15 +2,24 @@
 <html lang="de">
 	<head>
 		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="theme-color" content="#7e57c2" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+		<meta name="apple-mobile-web-app-title" content="shoppy" />
+		<meta name="apple-mobile-web-app-capable" content="yes" />
+		<meta name="mobile-web-app-capable" content="yes" />
+		<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 		<script>
 			// Runs before any app code. (1) Paraglide stores whatever language it resolved, including
 			// browser-language guesses from older versions, so only trust it after an explicit choice
 			// (marker key); otherwise drop it and fall back to German. (2) Apply the saved theme
 			// before first paint (no flash); "system" = no attribute.
+			// Chrome can fire beforeinstallprompt before the app has mounted: keep the event for it.
+			window.addEventListener('beforeinstallprompt', function (e) {
+				e.preventDefault();
+				window.__shoppyInstall = e;
+			});
 			(function () {
 				try {
 					if (!localStorage.getItem('shoppy-lang-chosen'))
